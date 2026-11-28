@@ -48,6 +48,14 @@ function completar(parcial: Partial<Tema>): Tema {
   };
 }
 
+/** O fundo do tema é escuro? (cor em #RRGGBB; outra forma conta como escuro) */
+function escuro(cor: string): boolean {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(cor);
+  if (!m) return true;
+  const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b < 128;
+}
+
 function kebab(nome: string): string {
   return nome.replace(/[A-Z]/g, (l) => '-' + l.toLowerCase());
 }
@@ -87,6 +95,8 @@ export class TemaService {
   private aplicar(tema: Tema): void {
     const raiz = document.documentElement.style;
     for (const [nome, valor] of Object.entries(tema.cores)) raiz.setProperty(`--${kebab(nome)}`, valor);
+    // O que o navegador desenha sozinho (lista dos <select>, barras, caixas de marcar) segue o tema.
+    raiz.colorScheme = escuro(tema.cores.fundo) ? 'dark' : 'light';
     for (const [nome, valor] of Object.entries(tema.sintaxe)) raiz.setProperty(`--sintaxe-${kebab(nome)}`, valor);
     for (const [nome, valor] of Object.entries(tema.forma)) raiz.setProperty(`--${kebab(nome)}`, `${valor}px`);
 

@@ -48,6 +48,7 @@ const ROTULO_DO_GRUPO = { tabelas: 'tabelas', views: 'views', funcoes: 'funçõe
                 @else if (banco.falhas().get(no.perfil.id); as f) { <span class="aviso-texto" [title]="f">⚠ não conectou</span> }
                 @else if (no.perfil.ssh) { <span class="detalhe-conexao">🔒 ssh</span> }
                 @else { <span class="detalhe-conexao suave">{{ no.perfil.host }}</span> }
+                <button class="conexao-editar" type="button" title="editar esta conexão (e)" aria-label="Editar a conexão" (click)="banco.editar(no.perfil.id); $event.stopPropagation()">✎</button>
                 <button class="conexao-apagar" type="button" title="apagar esta conexão (del)" aria-label="Apagar a conexão" (click)="banco.apagar(no.perfil.id); $event.stopPropagation()">🗑</button>
               }
               @case ('grupo') { <span class="nome">{{ rotuloDoGrupo(no.grupo) }}</span><span class="suave">{{ no.total }}</span> }

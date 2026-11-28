@@ -6,6 +6,7 @@ import { AnexosService } from '../ia/anexos.service';
 import { Injectable, Injector, effect, inject, signal, untracked } from '@angular/core';
 import { EditorService } from '../editor/editor.service';
 import { LayoutService, NOME_DA_REGIAO, NOME_PADRAO, PAINEIS, Regiao } from '../layout/layout.service';
+import { moverPopupPeloTeclado } from '../layout/popups-moveis';
 import { ProjetoService } from '../nucleo/projeto.service';
 import { TemaService } from '../tema/tema';
 import { ArquivosService } from '../arquivos/arquivos.service';
@@ -329,6 +330,8 @@ export class AtalhosService {
     }
 
     if (e.key === 'Escape' && this.devolverFocoAoPopup(e)) return;
+    // Alt+Shift+setas movem o popup aberto.
+    if (moverPopupPeloTeclado(e)) return this.engolir(e);
 
     // Ctrl+W e depois h/l/w/v/q/o: painéis do editor, como no vim.
     if (this.esperandoJanela) {

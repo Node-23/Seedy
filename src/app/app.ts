@@ -1,3 +1,4 @@
+import { ligarPopupsMoveis } from './layout/popups-moveis';
 import { Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { BarraTopoComponent } from './barra/barra-topo.component';
@@ -224,6 +225,7 @@ export class App {
 
   constructor() {
     inject(AtalhosService).iniciar();
+    ligarPopupsMoveis(); // arrastar os popups pela faixa de título
     inject(HistoricoService).iniciar(); // cópias dos arquivos para recuperar o que não foi commitado
     inject(JdtlsService); // liga o jdtls quando o projeto é de Java
     inject(GitService); // acompanha o repositório do projeto
