@@ -1,20 +1,28 @@
 import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { AnexosService } from '../ia/anexos.service';
 import { EndpointInfo, EndpointsService, VERBOS } from './endpoints.service';
+import { ModosDeRequisicaoComponent } from './modos.component';
+import { RequisicoesSalvasComponent } from './requisicoes-salvas.component';
+import { RequisicoesService } from './requisicoes.service';
 
 /**
- * Tela de endpoints do Spring (Alt+Shift+E, mockup 28): a lista por controller, o detalhe do que o Seedy leu
- * do código (parâmetros, corpo, acesso, testes que passam pelo endpoint) e o painel de chamada.
+ * Janela de requisições (Alt+Shift+E). "Salvas" (mockups 49 e 50) vale em qualquer projeto; "do código"
+ * (mockup 28) aparece quando há endpoints: a lista por controller, o detalhe do que o Seedy leu
+ * (parâmetros, corpo, acesso, testes que passam pelo endpoint) e o painel de chamada.
  */
 @Component({
   selector: 'sd-tela-endpoints',
+  imports: [ModosDeRequisicaoComponent, RequisicoesSalvasComponent],
   template: `
+    @if (r.modo() === 'salvas' || !s.todos().length) {
+    <sd-requisicoes-salvas />
+    } @else {
     <div class="testes-tela" tabindex="0" #raiz (keydown)="teclar($event)">
       <div class="debug-faixa testes-topo">
-        <span class="aba-titulo">🌐 Endpoints</span>
-        <button class="botao destaque" [disabled]="!s.atual()" (click)="s.abrirNoCodigo()">⇢ abrir no código <kbd>⏎</kbd></button>
+        <span class="aba-titulo">🌐 Requisições</span>
+        <sd-modos-requisicao />
+        <button class="botao destaque" [disabled]="!s.atual()" (click)="salvarNasSalvas()">✓ salvar <kbd>s</kbd></button>
         <button class="botao" [disabled]="!s.atual() || s.chamando()" (click)="s.chamar()">▶ chamar <kbd>c</kbd></button>
-        <button class="botao" [disabled]="!s.atual()" (click)="s.copiarCurl()">⧉ copiar curl <kbd>y</kbd></button>
         <button class="botao" (click)="s.abrirSwagger()">📖 Swagger <kbd>w</kbd></button>
         <button class="botao" (click)="s.abrirActuator()">♥ Actuator <kbd>a</kbd></button>
         <button class="botao" [disabled]="!s.endpointDeLogin()" (click)="s.alternarLogin()" [title]="s.sessao() ? 'sair da sessão (os cookies/token somem)' : 'entrar uma vez: as chamadas protegidas usam o login'">
@@ -23,7 +31,6 @@ import { EndpointInfo, EndpointsService, VERBOS } from './endpoints.service';
         <span class="espaco"></span>
         <span class="testes-totais">
           @if (s.noAr()) { <span class="sucesso-texto">● :{{ s.porta() }} no ar</span> } @else { <span class="suave">○ :{{ s.porta() }} parado</span> }
-          <span class="suave">{{ s.contagem().todos }} em {{ s.contagem().controllers }} controllers</span>
         </span>
       </div>
 
@@ -129,6 +136,7 @@ import { EndpointInfo, EndpointsService, VERBOS } from './endpoints.service';
         </section>
       </div>
     </div>
+    }
   `,
 })
 export class TelaEndpointsComponent {
@@ -136,7 +144,8 @@ export class TelaEndpointsComponent {
   protected readonly anexos = inject(AnexosService);
   protected readonly verbos = VERBOS;
   protected readonly sel = signal(0);
-  private readonly raiz = viewChild.required<ElementRef<HTMLElement>>('raiz');
+  protected readonly r = inject(RequisicoesService);
+  private readonly raiz = viewChild<ElementRef<HTMLElement>>('raiz');
   private readonly campoBusca = viewChild<ElementRef<HTMLInputElement>>('campoBusca');
   private readonly campoPedido = viewChild<ElementRef<HTMLTextAreaElement>>('campoPedido');
 
@@ -145,7 +154,11 @@ export class TelaEndpointsComponent {
   );
 
   constructor() {
-    queueMicrotask(() => this.raiz().nativeElement.focus());
+    // Ao entrar no "do código", o teclado vai para a lista.
+    effect(() => {
+      const raiz = this.raiz()?.nativeElement;
+      if (raiz) queueMicrotask(() => raiz.focus());
+    });
     // A linha selecionada manda no detalhe.
     effect(() => {
       const l = this.s.linhas()[this.sel()];
@@ -197,7 +210,18 @@ export class TelaEndpointsComponent {
   }
 
   private voltar(): void {
-    this.raiz().nativeElement.focus();
+    this.raiz()?.nativeElement.focus();
+  }
+
+  /** O endpoint escolhido vira uma requisição salva (ou abre a que já existe). */
+  protected async salvarNasSalvas(): Promise<void> {
+    const e = this.s.atual();
+    if (!e) return;
+    const nova = this.r.doEndpoint(e);
+    const existente = this.r.itens().find((x) => this.r.endpointDe(x.texto)?.id === e.id);
+    if (existente) this.r.selecionada.set(existente.id);
+    else await this.r.criar(nova.pasta, nova.nome, nova.texto);
+    this.r.modo.set('salvas');
   }
 
   protected aoDigitarBusca(e: KeyboardEvent): void {
@@ -228,7 +252,7 @@ export class TelaEndpointsComponent {
     const atual = linhas[this.sel()];
     const mover = (d: number) => {
       this.sel.set(Math.max(0, Math.min(linhas.length - 1, this.sel() + d)));
-      this.raiz().nativeElement.querySelector(`#epl-${this.sel()}`)?.scrollIntoView({ block: 'nearest' });
+      this.raiz()?.nativeElement.querySelector(`#epl-${this.sel()}`)?.scrollIntoView({ block: 'nearest' });
     };
     switch (e.key) {
       case 'Escape': this.s.fechar(); break;
@@ -250,6 +274,11 @@ export class TelaEndpointsComponent {
       case 'v': this.s.proximoVerbo(); break;
       case 'e': this.campoPedido()?.nativeElement.focus(); break;
       case '/': this.campoBusca()?.nativeElement.focus(); break;
+      case 's': void this.salvarNasSalvas(); break;
+      case 'Tab':
+        if (e.target !== this.raiz()?.nativeElement) return;
+        this.r.modo.set('salvas');
+        break;
       default: return;
     }
     e.preventDefault();

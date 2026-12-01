@@ -1,3 +1,5 @@
+import { EndpointsService } from '../endpoints/endpoints.service';
+import { RequisicoesService } from '../endpoints/requisicoes.service';
 import { Component, computed, inject } from '@angular/core';
 import { EditorService } from '../editor/editor.service';
 import { ProjetoService } from '../nucleo/projeto.service';
@@ -80,6 +82,19 @@ const NOMES_MODO: Record<string, string> = {
         </span>
         <span class="espaco"></span>
         @if (entender.analisadaEm(); as em) { <span class="segmento com-divisa-esq suave">análise de {{ hhmm(em) }}</span> }
+      } @else if (layout.tela() === 'endpoints') {
+        <span class="segmento dicas-merge">
+          @if (requisicoes.modo() === 'codigo' && endpoints.todos().length) {
+            <span><span class="tecla">j k</span> endpoints</span> <span><span class="tecla">⏎</span> código</span> <span><span class="tecla">c</span> chamar</span>
+            <span><span class="tecla">s</span> salvar</span> <span><span class="tecla">tab</span> salvas</span> <span><span class="tecla">esc</span> editor</span>
+          } @else {
+            <span><span class="tecla">j k</span> andar</span> <span><span class="tecla">n</span> nova</span> <span><span class="tecla">e</span> editar</span> <span><span class="tecla">ctrl+⏎</span> enviar</span>
+            @if (endpoints.todos().length) { <span><span class="tecla">tab</span> do código</span> }
+            <span><span class="tecla">esc</span> editor</span>
+          }
+        </span>
+        <span class="espaco"></span>
+        <span class="segmento com-divisa-esq suave">Alt+Shift+E</span>
       } @else if (layout.tela() === 'containers') {
         <span class="segmento dicas-merge">
           <span><span class="tecla">s</span> inicia/para</span> <span><span class="tecla">l</span> logs</span> <span><span class="tecla">t</span> terminal</span>
@@ -169,6 +184,8 @@ const NOMES_MODO: Record<string, string> = {
   `,
 })
 export class BarraStatusComponent {
+  protected readonly requisicoes = inject(RequisicoesService);
+  protected readonly endpoints = inject(EndpointsService);
   protected readonly completar = inject(CompletarService);
   private readonly configuracoes = inject(ConfiguracoesService);
 
@@ -255,7 +272,7 @@ export class BarraStatusComponent {
     this.todo.aberto() ? 'todo' : this.layout.tela().startsWith('historico') ? 'git' : this.layout.tela() === 'git' ? 'git' : this.layout.tela() === 'merge' ? 'merge' : this.layout.tela() === 'debug' ? 'debug' : this.layout.tela() === 'containers' ? 'docker' : this.layout.tela() === 'entender' ? 'entender' : this.layout.tela() === 'config' ? 'entender' : this.layout.tela() === 'testes' ? 'testes' : this.layout.tela() === 'endpoints' ? 'testes' : this.buscando() ? 'busca' : this.editor.modo(),
   );
   protected readonly rotuloDoModo = computed(() =>
-    this.todo.aberto() ? 'TODO' : this.layout.tela().startsWith('historico') ? 'HISTÓRICO' : this.layout.tela() === 'git' ? 'GIT' : this.layout.tela() === 'merge' ? 'MERGE' : this.layout.tela() === 'debug' ? 'DEBUG' : this.layout.tela() === 'containers' ? 'DOCKER' : this.layout.tela() === 'entender' ? this.entender.aba().toUpperCase() : this.layout.tela() === 'config' ? 'CONFIG' : this.layout.tela() === 'testes' ? 'TESTES' : this.layout.tela() === 'endpoints' ? 'ENDPOINTS' : this.buscando() ? 'BUSCA' : this.nomeModo(),
+    this.todo.aberto() ? 'TODO' : this.layout.tela().startsWith('historico') ? 'HISTÓRICO' : this.layout.tela() === 'git' ? 'GIT' : this.layout.tela() === 'merge' ? 'MERGE' : this.layout.tela() === 'debug' ? 'DEBUG' : this.layout.tela() === 'containers' ? 'DOCKER' : this.layout.tela() === 'entender' ? this.entender.aba().toUpperCase() : this.layout.tela() === 'config' ? 'CONFIG' : this.layout.tela() === 'testes' ? 'TESTES' : this.layout.tela() === 'endpoints' ? 'REQUISIÇÕES' : this.buscando() ? 'BUSCA' : this.nomeModo(),
   );
   protected readonly buscando = computed(() => this.busca.aberta() || this.buscaProjeto.aberta());
 

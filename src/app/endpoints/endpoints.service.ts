@@ -10,6 +10,7 @@ import { TestesService } from '../testes/testes.service';
 import { EstadoDeTeste } from '../testes/cobertura';
 import { LoginEndpointsService } from './login-endpoints.component';
 import { SpringService } from '../spring/spring.service';
+import { primeiraLinha } from './arquivo-http';
 
 export type Http = NonNullable<MetodoAnalise['http']>;
 export type Verbo = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
@@ -64,9 +65,9 @@ function exemploDe(tipo: string): string | number | boolean | null | unknown[] {
 }
 
 /**
- * Tela Endpoints (Alt+Shift+E), só em projeto Spring Boot: lista os endpoints que o Seedy leu do código
- * (controller, verbo, caminho, parâmetros, corpo, acesso), os testes que passam por cada um e
- * chama o endpoint na aplicação local. Aproveita a análise da tela "entender o sistema".
+ * A janela de requisições (Alt+Shift+E): a parte que vem do código (endpoints que o Seedy leu:
+ * controller, verbo, caminho, parâmetros, corpo, acesso e testes) e a chamada na aplicação local,
+ * também usada pelas requisições salvas. Aproveita a análise da tela "entender o sistema".
  */
 @Injectable({ providedIn: 'root' })
 export class EndpointsService {
@@ -171,9 +172,10 @@ export class EndpointsService {
   // ---------- tela ----------
 
   async abrir(): Promise<void> {
-    if (!this.ehSpring()) return void this.mensagens.alerta('endpoints: o projeto aberto não é Spring Boot');
+    if (!this.projeto.raiz()) return void this.mensagens.alerta('requisições: abra um projeto antes');
     this.layout.tela.set('endpoints');
-    void this.spring.atualizar();
+    await this.spring.atualizar();
+    if (!this.ehSpring()) return;
     if (!this.entender.analise() || this.entender.analisando()) await this.entender.analisar();
     await this.testes.lerRelatorios?.();
     if (!this.atual()) this.selecionado.set(this.todos()[0]?.id ?? null);
@@ -287,9 +289,11 @@ export class EndpointsService {
   private async preencher(texto: string): Promise<string> {
     if (!/\{\{\w+\}\}/.test(texto)) return texto;
     const raiz = this.projeto.raiz();
+    await this.env.carregar();
     const arquivo = this.env.emUso()?.nome;
     const vars = raiz && arquivo ? await ponte.env.ler(raiz, arquivo).catch(() => []) : [];
     const mapa = new Map(vars.map((v) => [v.nome, v.valor]));
+    if (!mapa.has('BASE')) mapa.set('BASE', this.base());
     const faltam: string[] = [];
     const feito = texto.replace(/\{\{(\w+)\}\}/g, (_t, n: string) => {
       if (!mapa.has(n)) faltam.push(n);
@@ -301,7 +305,9 @@ export class EndpointsService {
 
   private interpretar(texto: string): { metodo: string; url: string; cabecalhos: [string, string][]; corpo: string | null } {
     const linhas = texto.split(/\r?\n/);
-    const primeira = /^\s*([A-Za-z]+)\s+(\S+)/.exec(linhas[0] ?? '');
+    // Comentários (# e //) antes do pedido não contam.
+    while (linhas.length && (!linhas[0].trim() || /^\s*(#|\/\/)/.test(linhas[0]))) linhas.shift();
+    const primeira = primeiraLinha(linhas[0] ?? '');
     if (!primeira) throw new Error('a primeira linha do pedido deve ser "VERBO http://localhost:porta/caminho"');
     const cabecalhos: [string, string][] = [];
     let i = 1;
@@ -310,7 +316,8 @@ export class EndpointsService {
       if (m) cabecalhos.push([m[1], m[2].trim()]);
     }
     const corpo = linhas.slice(i + 1).join('\n').trim();
-    return { metodo: primeira[1].toUpperCase(), url: primeira[2], cabecalhos, corpo: corpo || null };
+    const url = primeira.url.startsWith('/') ? `${this.base()}${primeira.url}` : primeira.url;
+    return { metodo: primeira.metodo, url, cabecalhos, corpo: corpo || null };
   }
 
   async chamar(): Promise<void> {
@@ -318,26 +325,29 @@ export class EndpointsService {
     this.chamando.set(true);
     this.erroDaChamada.set(null);
     try {
-      const p = this.interpretar(await this.preencher(this.pedido()));
-      const protegido = !!this.atual()?.http.acesso;
-      // Endpoint protegido e ninguém logado: pede o login antes (uma vez por sessão do Seedy).
-      if (protegido && !this.sessao() && !this.temCredencial(p) && this.endpointDeLogin() && !(await this.entrar())) {
-        this.erroDaChamada.set('chamada cancelada: sem login');
-        return;
-      }
-      let r = await this.enviar(p);
-      // 401 (ou 403 sem login, num endpoint protegido): renova a sessão ou entra de novo e repete uma vez.
-      if (!this.temCredencial(p) && (r.status === 401 || (r.status === 403 && !this.sessao() && protegido)) && this.endpointDeLogin()) {
-        const renovou = this.sessao() ? (await this.renovar()) || (await this.entrar()) : await this.entrar();
-        if (renovou) r = await this.enviar(p);
-      }
-      this.resposta.set(r);
+      this.resposta.set(await this.executar(this.pedido(), !!this.atual()?.http.acesso));
     } catch (e) {
       this.resposta.set(null);
       this.erroDaChamada.set(e instanceof Error ? e.message : String(e));
     } finally {
       this.chamando.set(false);
     }
+  }
+
+  /** Chama o pedido escrito: .env, login quando precisa e uma nova tentativa depois de um 401. */
+  async executar(texto: string, protegido: boolean): Promise<RespostaDaChamada> {
+    const p = this.interpretar(await this.preencher(texto));
+    // Endpoint protegido e ninguém logado: pede o login antes (uma vez por sessão do Seedy).
+    if (protegido && !this.sessao() && !this.temCredencial(p) && this.endpointDeLogin() && !(await this.entrar())) {
+      throw new Error('chamada cancelada: sem login');
+    }
+    let r = await this.enviar(p);
+    // 401 (ou 403 sem login, num endpoint protegido): renova a sessão ou entra de novo e repete uma vez.
+    if (!this.temCredencial(p) && (r.status === 401 || (r.status === 403 && !this.sessao() && protegido)) && this.endpointDeLogin()) {
+      const renovou = this.sessao() ? (await this.renovar()) || (await this.entrar()) : await this.entrar();
+      if (renovou) r = await this.enviar(p);
+    }
+    return r;
   }
 
   /** O pedido tem o seu próprio Cookie ou Authorization (então a sessão não mexe). */
@@ -475,8 +485,8 @@ export class EndpointsService {
   }
 
   /** `curl` do pedido (o token continua como variável de ambiente, não vai para a área de transferência). */
-  curl(): string {
-    const p = this.interpretar(this.pedido());
+  curl(texto: string = this.pedido()): string {
+    const p = this.interpretar(texto.replace(/\{\{BASE\}\}/g, this.base()));
     const aspas = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
     const partes = [`curl -X ${p.metodo} ${aspas(p.url)}`];
     for (const [n, v] of p.cabecalhos) partes.push(`-H ${aspas(`${n}: ${v.replace(/\{\{(\w+)\}\}/g, '$$$1')}`)}`);

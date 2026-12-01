@@ -50,6 +50,8 @@ Referência visual de todas as telas. **Toda tela nova deve seguir estes mockups
 | **Rodar e depurar pela margem** (teste e `main`) (`fontes/RodarMargem.dc.html`) | [46-rodar-margem.png](46-rodar-margem.png) | ✅ |
 | **Histórico local**: versões do arquivo sem commit, com restaurar (`fontes/HistoricoLocal.dc.html`) | [47-historico-local.png](47-historico-local.png) | ✅ |
 | **Histórico no Git** de um arquivo ou trecho (`fontes/HistoricoGit.dc.html`) | [48-historico-git.png](48-historico-git.png) | ✅ |
+| Requisições HTTP salvas, em qualquer projeto, criadas à mão ou pela IA, com menu no botão direito (`fontes/Requisicoes.dc.html`) | [49-requisicoes.png](49-requisicoes.png) | ✅ |
+| Requisições num projeto sem nenhuma salva (`fontes/RequisicoesVazio.dc.html`) | [50-requisicoes-vazio.png](50-requisicoes-vazio.png) | ✅ |
 | Variáveis do `.env` nas opções de execução e a pergunta de qual arquivo usar (`fontes/Env.dc.html`) | [26-env.png](26-env.png) | ✅ |
 | Mandar itens para o chat da IA (chips removíveis, ⌃⇧A e menu do botão direito) (`fontes/IaAnexos.dc.html`) | [25-ia-anexos.png](25-ia-anexos.png) | ✅ |
 

@@ -94,6 +94,7 @@ Toda ação tem atalho, e o menu (`Ctrl+Shift+Espaço`) lista todas. Os atalhos 
 | `Alt+clique` | criar ou tirar um cursor (`Esc` volta a um) |
 | `Alt+Shift+↑` / `Alt+Shift+↓` | mover a linha |
 | `Alt+Shift+setas` | mover o popup aberto (ou arraste pela faixa de título) |
+| `Alt+Shift+E` | requisições HTTP (salvas em `.seedy/requisicoes.http`) |
 | `Ctrl+,` | configurações |
 
 O tema (cores, fontes e formas) é um arquivo JSON que você edita e vê mudar na hora.

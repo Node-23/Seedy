@@ -19,6 +19,9 @@ import type { FerramentasService } from './ferramentas.service';
 import { escreve as sqlEscreve, instrucoes as sqlInstrucoes } from '../banco/sql';
 import { EnvService } from '../execucao/env.service';
 import { EndpointsService } from '../endpoints/endpoints.service';
+import { MensagensService } from '../nucleo/mensagens.service';
+import { primeiraLinha, Requisicao, separarTitulo } from '../endpoints/arquivo-http';
+import { RequisicoesService } from '../endpoints/requisicoes.service';
 import { OrigemDaAlteracao, RevisaoService } from './revisao.service';
 import { caminhoDaUri, EdicaoDeWorkspaceLsp, EdicaoLsp, edicoesPorArquivo, paraEdicao, uriMonaco } from '../java/conversao';
 import { EscopoDaMemoria, MemoriaService, prepararNota } from './memoria.service';
@@ -81,7 +84,12 @@ export const FERRAMENTAS_IDE: DefinicaoIde[] = [
   // ---------- banco: escrita ----------
   { name: 'banco_executar', rotulo: 'banco.executar', description: 'ALTERA um banco configurado (INSERT, UPDATE, DELETE, DDL). O usuário vê as instruções e aprova SEMPRE, até no modo automático. Recusado em conexão somente leitura e em Produção, e UPDATE/DELETE sem WHERE. Para ler use banco_consultar. Devolve as linhas afetadas.', input_schema: objeto({ conexao: texto('Nome da conexão'), sql: texto('Uma ou mais instruções') }, ['conexao', 'sql']) },
   // ---------- .env ----------
-  { name: 'endpoints_listar', rotulo: 'endpoints.listar', description: 'Os endpoints Spring do projeto (verbo, caminho, controller.método e arquivo:linha, acesso e quantos testes passam por ele). Filtre por `busca` (parte do caminho, verbo ou controller). Só em projeto Spring Boot; para chamar um deles use a ferramenta de requisição HTTP.', input_schema: objeto({ busca: { type: 'string' } }) },
+  { name: 'endpoints_listar', rotulo: 'endpoints.listar', description: 'Os endpoints Spring do projeto (verbo, caminho, controller.método e arquivo:linha, acesso e quantos testes passam por ele). Filtre por `busca` (parte do caminho, verbo ou controller). Só em projeto Spring Boot; para chamar um deles use a ferramenta de requisição HTTP, e para deixá-los salvos na janela de requisições use requisicoes_criar.', input_schema: objeto({ busca: { type: 'string' } }) },
+  { name: 'requisicoes_listar', rotulo: 'requisicoes.listar', description: 'As requisições salvas na janela de requisições HTTP do Seedy (.seedy/requisicoes.http), com pasta, nome, verbo e endereço. Com `nome` ("Pasta / nome"), traz o texto completo daquela.', input_schema: objeto({ nome: texto('Opcional: "Pasta / nome"') }) },
+  { name: 'requisicoes_criar', rotulo: 'requisicoes.criar', description: 'Cria requisições salvas na janela de requisições HTTP do usuário (funciona em qualquer projeto). Para "uma para cada endpoint" num projeto Spring Boot, passe só `dos_endpoints: true`: o Seedy monta todas pelo código, uma pasta por controller. Nos outros projetos, leia o código e passe `requisicoes`. Quem já tem o mesmo verbo e caminho é pulado. O texto é no formato .http: "VERBO {{BASE}}/caminho", cabeçalhos, linha em branco e corpo. {{BASE}} é o endereço local da aplicação (só localhost). NUNCA escreva senha, token ou chave: use {{NOME_DA_VARIAVEL}} do .env.', input_schema: objeto({ dos_endpoints: { type: 'boolean' }, requisicoes: { type: 'array', items: objeto({ pasta: texto('Grupo (opcional)'), nome: texto('Nome curto'), texto: texto('O pedido no formato .http') }, ['nome', 'texto']) } }) },
+  { name: 'requisicoes_alterar', rotulo: 'requisicoes.alterar', description: 'Muda o texto e/ou o nome de uma requisição salva. O usuário aprova.', input_schema: objeto({ nome: texto('"Pasta / nome" atual'), texto: texto('Novo texto .http (opcional)'), novo_nome: texto('Novo "Pasta / nome" (opcional)') }, ['nome']) },
+  { name: 'requisicoes_apagar', rotulo: 'requisicoes.apagar', description: 'Apaga uma requisição salva, ou uma pasta inteira. Sempre pede confirmação.', input_schema: objeto({ nome: texto('"Pasta / nome" (opcional)'), pasta: texto('Nome da pasta, para apagar todas dela (opcional)') }) },
+  { name: 'requisicoes_enviar', rotulo: 'requisicoes.enviar', description: 'Envia uma requisição salva usando o .env e o login da janela; a resposta aparece na janela do usuário e volta para você. GET vai direto; os outros verbos o usuário aprova.', input_schema: objeto({ nome: texto('"Pasta / nome"') }, ['nome']) },
   { name: 'env_listar', rotulo: 'env.listar', description: 'Os arquivos .env da raiz do projeto, qual está em uso e os NOMES das variáveis que ele define (nunca os valores). O RUN, o DEBUG, os testes e executar_comando já usam o .env sozinhos.', input_schema: objeto({}) },
   // ---------- memória ----------
   { name: 'memoria_ler', rotulo: 'memoria.ler', description: 'As notas que já foram guardadas na memória: do projeto e globais (as globais valem para todos os projetos).', input_schema: objeto({ escopo: { type: 'string', enum: ['projeto', 'global', 'todas'], description: 'Padrão: todas' } }) },
@@ -119,6 +127,7 @@ export class FerramentasIdeService {
   private readonly memoria = () => this.injetor.get(MemoriaService);
   private readonly env = () => this.injetor.get(EnvService);
   private readonly endpoints = () => this.injetor.get(EndpointsService);
+  private readonly requisicoes = () => this.injetor.get(RequisicoesService);
   private readonly revisao = () => this.injetor.get(RevisaoService);
 
   conhece(nome: string): boolean {
@@ -189,6 +198,16 @@ export class FerramentasIdeService {
         return this.bancoExecutar(str(e, 'conexao'), str(e, 'sql'));
       case 'endpoints_listar':
         return this.endpointsListar(opc(e, 'busca') ?? undefined);
+      case 'requisicoes_listar':
+        return this.requisicoesListar(opc(e, 'nome'));
+      case 'requisicoes_criar':
+        return this.requisicoesCriar(e['dos_endpoints'] === true, e['requisicoes']);
+      case 'requisicoes_alterar':
+        return this.requisicoesAlterar(str(e, 'nome'), opc(e, 'texto'), opc(e, 'novo_nome'));
+      case 'requisicoes_apagar':
+        return this.requisicoesApagar(opc(e, 'nome'), opc(e, 'pasta'));
+      case 'requisicoes_enviar':
+        return this.requisicoesEnviar(str(e, 'nome'));
       case 'env_listar':
         return this.envListar();
       case 'memoria_ler':
@@ -654,7 +673,7 @@ export class FerramentasIdeService {
     return `executado em ${p.nome} (${r.ms} ms): ${r.afetadas ?? 0} ${r.afetadas === 1 ? 'linha afetada' : 'linhas afetadas'}`;
   }
 
-  // ---------- .env ----------
+  // ---------- endpoints ----------
 
   private async endpointsListar(busca: string | undefined): Promise<string> {
     const s = this.endpoints();
@@ -664,6 +683,100 @@ export class FerramentasIdeService {
     const linhas = s.resumo().split('\n').filter((l) => !q || l.toLowerCase().includes(q));
     return `porta ${s.porta()}${s.contexto() ? `, contexto ${s.contexto()}` : ''}, ${s.noAr() ? 'no ar' : 'parado'}\n${linhas.join('\n') || 'nenhum endpoint com esse filtro'}`;
   }
+
+  // ---------- requisições salvas ----------
+
+  private nomeCompleto(r: Requisicao): string {
+    return r.pasta ? `${r.pasta} / ${r.nome}` : r.nome;
+  }
+
+  /** Pelo "Pasta / nome" (ou só o nome, se for o único). */
+  private async acharRequisicao(nome: string): Promise<Requisicao> {
+    const s = this.requisicoes();
+    await s.carregar();
+    const q = nome.trim().toLowerCase();
+    const exata = s.itens().find((r) => this.nomeCompleto(r).toLowerCase() === q);
+    const porNome = s.itens().filter((r) => r.nome.toLowerCase() === q);
+    const achada = exata ?? (porNome.length === 1 ? porNome[0] : undefined);
+    if (!achada) throw new Error(porNome.length ? `há várias "${nome}": use "Pasta / nome"` : `não achei a requisição "${nome}" (veja requisicoes_listar)`);
+    return achada;
+  }
+
+  private async requisicoesListar(nome: string | null): Promise<string> {
+    const s = this.requisicoes();
+    if (nome) {
+      const r = await this.acharRequisicao(nome);
+      return `${this.nomeCompleto(r)}\n${r.texto}`;
+    }
+    await s.carregar();
+    const linhas = s.itens().map((r) => `${this.nomeCompleto(r)} — ${s.verboDe(r)} ${primeiraLinha(r.texto)?.url ?? ''}`);
+    return linhas.join('\n') || 'nenhuma requisição salva ainda';
+  }
+
+  private async requisicoesCriar(dosEndpoints: boolean, lista: unknown): Promise<string> {
+    if (!this.projeto.raiz()) throw new Error('nenhum projeto aberto');
+    const s = this.requisicoes();
+    const novas: { pasta: string; nome: string; texto: string }[] = [];
+    if (dosEndpoints) {
+      const ep = this.endpoints();
+      if (ep.ehSpring() && !this.entender().analise()) await this.entender().analisar();
+      const todos = [...ep.todos()].sort((a, b) => a.controller.nome.localeCompare(b.controller.nome) || a.metodo.linha - b.metodo.linha);
+      if (!todos.length) return 'o Seedy não leu endpoints deste projeto: leia o código e chame de novo passando `requisicoes`';
+      novas.push(...todos.map((e) => s.doEndpoint(e)));
+    }
+    for (const item of Array.isArray(lista) ? (lista as Record<string, unknown>[]) : []) {
+      const pasta = (opc(item, 'pasta') ?? '').replace(/[\r\n]+/g, ' ').replace(/ \/ /g, ' - ').trim();
+      const pedido = str(item, 'texto');
+      if (!primeiraLinha(pedido)) throw new Error(`"${str(item, 'nome')}": a primeira linha deve ser "VERBO {{BASE}}/caminho"`);
+      novas.push({ pasta, nome: str(item, 'nome').replace(/[\r\n]+/g, ' ').trim(), texto: pedido });
+    }
+    if (!novas.length) throw new Error('passe `dos_endpoints: true` ou a lista `requisicoes`');
+    const { criadas, puladas } = await s.criarVarias(novas);
+    s.modo.set('salvas');
+    const pastas = new Set(novas.map((n) => n.pasta).filter(Boolean)).size;
+    if (criadas) this.injetor.get(MensagensService).mostrar(`✦ a IA criou ${criadas} ${criadas === 1 ? 'requisição' : 'requisições'}${pastas > 1 ? ` em ${pastas} pastas` : ''} (Alt+Shift+E)`);
+    return `${criadas} criadas em .seedy/requisicoes.http${puladas ? `; ${puladas} puladas (já havia uma com o mesmo verbo e caminho)` : ''}`;
+  }
+
+  private async requisicoesAlterar(nome: string, pedido: string | null, novoNome: string | null): Promise<string> {
+    const r = await this.acharRequisicao(nome);
+    if (!pedido && !novoNome) throw new Error('passe `texto` ou `novo_nome`');
+    if (pedido && !primeiraLinha(pedido)) throw new Error('a primeira linha deve ser "VERBO {{BASE}}/caminho"');
+    const detalhe = `${this.nomeCompleto(r)}${novoNome ? ` → ${novoNome}` : ''}${pedido ? `\n${pedido}` : ''}`;
+    if (!(await this.base().autorizar('A IA QUER MUDAR UMA REQUISIÇÃO', 'Mudar', detalhe))) return 'o usuário recusou; nada mudou';
+    const s = this.requisicoes();
+    if (pedido) await s.alterarTexto(r.id, pedido);
+    if (novoNome) {
+      const [pasta, curto] = separarTitulo(novoNome.replace(/[\r\n]+/g, ' '));
+      await s.renomear(r.id, pasta, curto);
+    }
+    return 'requisição alterada';
+  }
+
+  private async requisicoesApagar(nome: string | null, pasta: string | null): Promise<string> {
+    const s = this.requisicoes();
+    await s.carregar();
+    const alvos = pasta ? s.itens().filter((r) => r.pasta === pasta) : nome ? [await this.acharRequisicao(nome)] : [];
+    if (!alvos.length) throw new Error('nada para apagar: confira o nome ou a pasta em requisicoes_listar');
+    const detalhe = alvos.map((r) => this.nomeCompleto(r)).join('\n');
+    if (!(await this.base().autorizar('A IA QUER APAGAR REQUISIÇÕES SALVAS', 'Apagar', detalhe, true))) return 'o usuário recusou; nada foi apagado';
+    await s.apagar(alvos.map((r) => r.id));
+    return `${alvos.length} apagadas`;
+  }
+
+  private async requisicoesEnviar(nome: string): Promise<string> {
+    const r = await this.acharRequisicao(nome);
+    const s = this.requisicoes();
+    const verbo = s.verboDe(r);
+    if (verbo !== 'GET' && !(await this.base().autorizar(`A IA QUER ENVIAR UM ${verbo}`, 'Enviar', `${this.nomeCompleto(r)}\n${r.texto}`, true))) return 'o usuário recusou; nada foi enviado';
+    s.selecionada.set(r.id);
+    s.modo.set('salvas');
+    const { resposta, erro } = await s.enviar(r.id);
+    if (!resposta) throw new Error(erro ?? 'a chamada falhou');
+    return `${verbo} ${this.nomeCompleto(r)} → ${resposta.status} (${resposta.ms} ms)\n\n${resposta.corpo.slice(0, 8000)}`;
+  }
+
+  // ---------- .env ----------
 
   private async envListar(): Promise<string> {
     const e = this.env();

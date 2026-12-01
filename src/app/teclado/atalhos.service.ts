@@ -235,7 +235,7 @@ export class AtalhosService {
     { id: 'testes', tecla: 'E', rotulo: 'testes: rodar, resultado e cobertura das regras', disponivel: true, executar: () => this.testes.alternar() },
     { id: 'vim', tecla: 'V', rotulo: 'Vim: configuração, comandos e atalhos', disponivel: true, executar: () => this.vimAjuda.alternar() },
     { id: 'atualizar', tecla: 'U', rotulo: 'atualizar o Seedy (procura e instala a versão nova)', disponivel: true, executar: () => this.atualizacao.alternar() },
-    { id: 'endpoints', tecla: 'H', rotulo: 'endpoints do Spring: ver, chamar e abrir o código', disponivel: true, executar: () => this.endpoints.alternar() },
+    { id: 'endpoints', tecla: 'H', rotulo: 'requisições HTTP: salvas e endpoints do código', disponivel: true, executar: () => this.endpoints.alternar() },
     { id: 'bookmark', tecla: 'M', rotulo: 'bookmark: marcar/desmarcar a linha', disponivel: true, executar: () => void this.bookmarks.alternar() },
     { id: 'bookmarks', tecla: 'B', rotulo: 'bookmarks: lista e ir até uma marca', disponivel: true, executar: () => void this.bookmarks.listar() },
     { id: 'merge', tecla: 'm', rotulo: 'resolver conflitos (merge)', disponivel: true, executar: () => this.abrirMerge() },
