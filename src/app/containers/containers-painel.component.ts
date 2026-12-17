@@ -1,3 +1,7 @@
+import { MenuService } from '../menu/menu.service';
+import { AnexosService } from '../ia/anexos.service';
+import { ContainerDocker } from '../nucleo/ponte';
+import { menuDoContainer } from './menu-container';
 import { Component, computed, effect, ElementRef, inject, untracked, viewChild } from '@angular/core';
 import { DockerService } from './docker.service';
 import { LayoutService } from '../layout/layout.service';
@@ -35,7 +39,7 @@ const NIVEL = { erro: 'ERROR', aviso: 'WARN ', info: 'INFO ', debug: 'DEBUG' } a
       <div class="scripts-corpo docker-painel-corpo">
         <div #lista class="scripts-lista" tabindex="0" role="listbox" aria-label="Containers" (keydown)="teclar($event)">
           @for (c of d.ordenados(); track c.id) {
-            <div class="script-item" role="option" [class.selecionado]="c.nome === d.atual()?.nome" (click)="d.escolher(c.nome)" (dblclick)="d.iniciarOuParar(c.nome)">
+            <div class="script-item" role="option" [class.selecionado]="c.nome === d.atual()?.nome" (click)="d.escolher(c.nome)" (dblclick)="d.iniciarOuParar(c.nome)" (contextmenu)="menu($event, c)">
               <span [class.git-mais]="c.estado === 'running'" [class.suave]="c.estado !== 'running'">{{ c.estado === 'running' ? '●' : '○' }}</span>
               <span [class.forte]="c.nome === d.atual()?.nome" [class.suave]="c.estado !== 'running'">{{ c.composeServico ?? c.nome }}</span>
               <span class="suave script-comando">{{ resumo(c.nome) }}</span>
@@ -57,6 +61,8 @@ const NIVEL = { erro: 'ERROR', aviso: 'WARN ', info: 'INFO ', debug: 'DEBUG' } a
   `,
 })
 export class ContainersPainelComponent {
+  private readonly menus = inject(MenuService);
+  private readonly anexos = inject(AnexosService);
   protected readonly d = inject(DockerService);
   protected readonly layout = inject(LayoutService);
   private readonly editor = inject(EditorService);
@@ -140,4 +146,10 @@ export class ContainersPainelComponent {
     e.preventDefault();
     e.stopPropagation();
   }
+
+  // ---------- botão direito ----------
+  protected menu(e: MouseEvent, c: ContainerDocker): void {
+    menuDoContainer(e, c, this.d, this.menus, this.anexos);
+  }
+
 }

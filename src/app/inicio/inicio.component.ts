@@ -1,5 +1,6 @@
+import { MenuService } from '../menu/menu.service';
 import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
-import { Recente, RecentesService, TipoDeProjeto } from './recentes.service';
+import { COR_DO_TIPO, Recente, RecentesService, siglaDe, TipoDeProjeto } from './recentes.service';
 import { ProjetoService } from '../nucleo/projeto.service';
 import { NovoProjetoService } from '../novo-projeto/novo-projeto.service';
 import { GithubService } from '../git/github.service';
@@ -10,20 +11,6 @@ import { CompletarService } from '../completar/completar.service';
 import { SinoComponent } from '../notificacoes/sino.component';
 
 const CHAVE_CARTAO = 'seedy.inicio.semPasseio';
-
-/** A cor da sigla e da etiqueta de cada tipo de projeto (variáveis do tema). */
-const COR_DO_TIPO: Record<TipoDeProjeto, string> = {
-  'Spring Boot': '--destaque',
-  'Java · Maven': '--aviso',
-  'Java · Gradle': '--aviso',
-  'React · Vite': '--rosa',
-  React: '--rosa',
-  'Angular · Tauri': '--sucesso',
-  Tauri: '--sucesso',
-  Angular: '--sucesso',
-  Node: '--sucesso',
-  pasta: '--texto-suave',
-};
 
 const PASSOS = [
   { titulo: 'Tudo pelo teclado', texto: 'Ctrl+Shift+Espaço abre o menu com todas as ações e seus atalhos. Ctrl+P busca arquivos, Ctrl+Shift+F busca no projeto e Ctrl+1 a 9 trocam de arquivo.' },
@@ -81,7 +68,7 @@ const PASSOS = [
         <ul class="inicio-lista" role="listbox" aria-label="Projetos recentes">
           @for (r of visiveis(); track r.caminho; let i = $index) {
             <li class="inicio-projeto" role="option" [class.selecionado]="i === indice()" [attr.aria-selected]="i === indice()"
-                [style]="'--cor: var(' + cor(r.tipo) + ')'" (mousemove)="indice.set(i)" (click)="abrir(r)">
+                [style]="'--cor: var(' + cor(r.tipo) + ')'" (mousemove)="indice.set(i)" (click)="abrir(r)" (contextmenu)="menu($event, r, i)">
               <span class="inicio-sigla" aria-hidden="true">{{ sigla(r) }}</span>
               <span class="inicio-nome"><b>{{ nome(r) }}@if (i === 0 && !filtro()) { <span class="inicio-continuar">continuar</span> }</b><small class="suave">{{ r.caminho }}</small></span>
               <span><span class="inicio-tag">{{ r.tipo }}</span></span>
@@ -125,6 +112,7 @@ const PASSOS = [
   `,
 })
 export class InicioComponent {
+  private readonly menus = inject(MenuService);
   protected readonly completar = inject(CompletarService);
   private readonly recentes = inject(RecentesService);
   private readonly projeto = inject(ProjetoService);
@@ -167,11 +155,8 @@ export class InicioComponent {
     return nomeBase(r.caminho);
   }
 
-  /** Duas letras: as iniciais das palavras do nome, ou o começo dele. */
   protected sigla(r: Recente): string {
-    const nome = nomeBase(r.caminho);
-    const palavras = nome.replace(/([a-z])([A-Z])/g, '$1 $2').split(/[-_. ]+/).filter(Boolean);
-    return (palavras.length > 1 ? palavras[0][0] + palavras[1][0] : nome.slice(0, 2)).toUpperCase();
+    return siglaDe(r.caminho);
   }
 
   protected cor(tipo: TipoDeProjeto): string {
@@ -260,4 +245,19 @@ export class InicioComponent {
     } else return;
     e.preventDefault();
   }
+
+  // ---------- botão direito ----------
+  protected menu(e: MouseEvent, r: Recente, i: number): void {
+    this.indice.set(i);
+    this.menus.abrir(e, {
+      titulo: this.nome(r),
+      itens: [
+        { rotulo: 'Abrir', marca: '↗', tecla: '⏎', fazer: () => this.abrir(r) },
+        { rotulo: 'Abrir em outra janela', marca: '⧉', tecla: 'o', fazer: () => void ponte.abrirOutraJanela(r.caminho) },
+        { rotulo: 'Copiar caminho', marca: '⌘', tecla: 'y', fazer: () => void this.menus.copiar(r.caminho, `copiado: ${r.caminho}`) },
+        { rotulo: 'Tirar da lista', marca: '✕', tecla: 'd', separar: true, fazer: () => this.recentes.esquecer(r.caminho) },
+      ],
+    });
+  }
+
 }

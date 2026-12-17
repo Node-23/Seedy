@@ -1,3 +1,5 @@
+import { MenuService } from '../menu/menu.service';
+import { AnexosService } from '../ia/anexos.service';
 import { EndpointsService } from '../endpoints/endpoints.service';
 import { RequisicoesService } from '../endpoints/requisicoes.service';
 import { Component, computed, inject } from '@angular/core';
@@ -44,7 +46,7 @@ const NOMES_MODO: Record<string, string> = {
     <footer class="barra-status">
       <button class="segmento modo" [attr.data-modo]="modoDaTela()" title="Vim: configuração e atalhos (Alt+Shift+V ou :h)" (click)="vimAjuda.alternar()">{{ rotuloDoModo() }}</button>
       @if (projeto.branch()) {
-        <span class="segmento com-divisa">{{ projeto.branch() }}@if (git.estado(); as g) {@if (g.aFrente || naTelaGit()) { <span class="suave">↑{{ g.aFrente }}</span>}@if (g.atras || naTelaGit()) { <span class="suave">↓{{ g.atras }}</span>}}</span>
+        <span class="segmento com-divisa" (contextmenu)="menuDaBranch($event)">{{ projeto.branch() }}@if (git.estado(); as g) {@if (g.aFrente || naTelaGit()) { <span class="suave">↑{{ g.aFrente }}</span>}@if (g.atras || naTelaGit()) { <span class="suave">↓{{ g.atras }}</span>}}</span>
       }
       @if (layout.tela() === 'merge') {
         <span class="segmento dicas-merge">
@@ -184,6 +186,8 @@ const NOMES_MODO: Record<string, string> = {
   `,
 })
 export class BarraStatusComponent {
+  private readonly anexos = inject(AnexosService);
+  private readonly menus = inject(MenuService);
   protected readonly requisicoes = inject(RequisicoesService);
   protected readonly endpoints = inject(EndpointsService);
   protected readonly completar = inject(CompletarService);
@@ -289,4 +293,21 @@ export class BarraStatusComponent {
     this.editor.edicoes();
     return this.buffer()?.modelo.getEOL() === '\r\n' ? 'CRLF' : 'LF';
   });
+
+  // ---------- botão direito ----------
+  protected menuDaBranch(e: MouseEvent): void {
+    const branch = this.projeto.branch();
+    if (!branch) return;
+    this.menus.abrir(e, {
+      titulo: branch,
+      itens: [
+        { rotulo: 'Ver no Git', marca: '⎇', tecla: 'g', fazer: () => this.layout.tela.set('git') },
+        { rotulo: 'Atualizar (pull)', marca: '↓', tecla: 'p', fazer: () => void this.git.pull() },
+        { rotulo: 'Enviar (push)', marca: '↑', tecla: 'e', fazer: () => void this.git.push() },
+        { rotulo: 'Copiar nome', marca: '⧉', tecla: 'y', fazer: () => void this.menus.copiar(branch, `copiado: ${branch}`) },
+      ],
+      ia: () => this.anexos.doGit(),
+    });
+  }
+
 }

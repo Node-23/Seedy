@@ -1,3 +1,5 @@
+import { anexoDeTexto, MenuService } from '../menu/menu.service';
+import { AnexosService } from '../ia/anexos.service';
 import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { BancoService, NOME_DO_AMBIENTE } from './banco.service';
 import { LayoutService } from '../layout/layout.service';
@@ -29,7 +31,7 @@ const ROTULO_DO_GRUPO = { tabelas: 'tabelas', views: 'views', funcoes: 'funçõe
         <kbd>Alt+Shift+D</kbd>
       </div>
       <div #lista class="arvore-lista" role="tree" tabindex="0" (keydown)="teclar($event)"
-           [attr.aria-activedescendant]="'con-' + selecionado()">
+           [attr.aria-activedescendant]="'con-' + selecionado()" (contextmenu)="menuDaLista($event)">
         @for (no of nos(); track no.chave; let i = $index) {
           <div class="arvore-item conexao-item" role="treeitem" [id]="'con-' + i"
                [attr.data-tipo]="no.tipo"
@@ -38,7 +40,7 @@ const ROTULO_DO_GRUPO = { tabelas: 'tabelas', views: 'views', funcoes: 'funçõe
                [class.selecionado]="i === selecionado()"
                [class.ativo]="i === selecionado() && focado()"
                [style.padding-left.px]="12 + no.nivel * 14"
-               (click)="selecionado.set(i); ativar(no)">
+               (click)="selecionado.set(i); ativar(no)" (contextmenu)="menuDoNo($event, no, i)">
             @if (expansivel(no)) { <span class="seta">{{ abertos().has(no.chave) ? '▾' : '▸' }}</span> } @else { <span class="seta"></span> }
             @switch (no.tipo) {
               @case ('perfil') {
@@ -76,6 +78,8 @@ const ROTULO_DO_GRUPO = { tabelas: 'tabelas', views: 'views', funcoes: 'funçõe
   `,
 })
 export class ConexoesComponent {
+  private readonly menus = inject(MenuService);
+  private readonly anexos = inject(AnexosService);
   protected readonly banco = inject(BancoService);
   private readonly layout = inject(LayoutService);
   private readonly editor = inject(EditorService);
@@ -280,4 +284,59 @@ export class ConexoesComponent {
   protected nomeDoAmbiente(a: string): string {
     return NOME_DO_AMBIENTE[a] ?? a;
   }
+
+  // ---------- botão direito ----------
+  protected menuDaLista(e: MouseEvent): void {
+    this.menus.abrir(e, {
+      titulo: 'CONEXÕES',
+      itens: [{ rotulo: 'Nova conexão', marca: '＋', tecla: 'n', fazer: () => this.banco.novo() }],
+      ia: () => anexoDeTexto('conexões de banco', this.banco.perfis().map((p) => `${p.nome}: ${p.tipo} ${p.host}:${p.porta}/${p.banco} (${p.ambiente})`).join('\n'), '⛁'),
+    });
+  }
+
+  protected menuDoNo(e: MouseEvent, no: No, i: number): void {
+    this.selecionado.set(i);
+    this.lista().nativeElement.focus();
+    const p = no.perfil;
+    const conectado = this.banco.conectado(p.id);
+    const console = { rotulo: 'Abrir o console SQL', marca: '‹›', tecla: 'c', fazer: () => void this.banco.abrirConsole(p.id) };
+    const recarregar = { rotulo: 'Recarregar', marca: '↻', tecla: 'r', desligado: !conectado, fazer: () => void this.banco.carregarCatalogo(p.id) };
+    const copiar = (rotulo: string, texto: string) => ({ rotulo, marca: '⧉', tecla: 'y', fazer: () => void this.menus.copiar(texto, `copiado: ${texto}`) });
+    if (no.tipo === 'perfil') {
+      return this.menus.abrir(e, {
+        titulo: p.nome,
+        itens: [
+          conectado
+            ? { rotulo: 'Desconectar', marca: '○', tecla: 'x', fazer: () => void this.banco.desconectar(p.id) }
+            : { rotulo: 'Conectar', marca: '●', tecla: '⏎', fazer: () => void this.ativar(no) },
+          console,
+          recarregar,
+          { rotulo: 'Editar a conexão', marca: '✎', tecla: 'e', fazer: () => this.banco.editar(p.id) },
+          copiar('Copiar nome', p.nome),
+          { rotulo: 'Apagar a conexão', marca: '✕', tecla: 'del', separar: true, perigo: true, fazer: () => void this.banco.apagar(p.id) },
+        ],
+        ia: () => this.anexos.doBanco(p),
+      });
+    }
+    const nome = no.tipo === 'objeto' || no.tipo === 'coluna' ? no.nome : no.tipo === 'schema' ? no.schema : no.tipo === 'grupo' ? this.rotuloDoGrupo(no.grupo) : p.banco || p.usuario;
+    const tabela = no.tipo === 'objeto' && no.grupo !== 'funcoes' ? no : null;
+    this.menus.abrir(e, {
+      titulo: nome,
+      itens: [
+        tabela && { rotulo: 'Consultar as primeiras linhas', marca: '▶', tecla: '⏎', fazer: () => void this.ativar(tabela) },
+        console,
+        recarregar,
+        copiar('Copiar nome', nome),
+      ],
+      ia: () => {
+        let detalhe = `${no.tipo} ${nome} da conexão "${p.nome}" (${p.tipo}, ${p.ambiente})`;
+        if (no.tipo === 'objeto') {
+          const colunas = (this.banco.colunas().get(p.id) ?? []).filter((c) => c.tabela === no.nome);
+          detalhe = `${no.grupo === 'funcoes' ? 'função' : no.grupo === 'views' ? 'view' : 'tabela'} ${no.schema}.${no.nome} da conexão "${p.nome}" (${p.tipo}, ${p.ambiente})${colunas.length ? `\ncolunas:\n${colunas.map((c) => `  ${c.coluna} ${c.tipo}`).join('\n')}` : ''}`;
+        } else if (no.tipo === 'coluna') detalhe = `coluna ${no.nome} ${no.detalhe} (conexão "${p.nome}")`;
+        return anexoDeTexto(`${nome} · ${p.nome}`, `${detalhe}\nUse banco_consultar com a conexão "${p.nome}".`, '⛁');
+      },
+    });
+  }
+
 }

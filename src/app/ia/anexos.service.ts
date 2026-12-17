@@ -4,6 +4,7 @@ import { ProjetoService } from '../nucleo/projeto.service';
 import { MensagensService } from '../nucleo/mensagens.service';
 import { LayoutService } from '../layout/layout.service';
 import { EditorService } from '../editor/editor.service';
+import type { monaco } from '../editor/monaco';
 import { BancoService } from '../banco/banco.service';
 import { ServidorService } from '../servidor/servidor.service';
 import { DockerService } from '../containers/docker.service';
@@ -27,7 +28,6 @@ export interface Anexo {
   texto: string;
 }
 
-/** Menu de um item só ("✦ Mandar para a IA") aberto com o botão direito. */
 /** Imagem colada ou arrastada para o chat: vai como bloco `image` da API junto da próxima mensagem. */
 export interface ImagemAnexada {
   id: string;
@@ -55,13 +55,6 @@ const paraBase64 = (b: Blob) =>
     l.readAsDataURL(b);
   });
 
-/** Menu de um item só ("✦ Mandar para a IA") aberto com o botão direito. */
-export interface MenuDeAnexo {
-  x: number;
-  y: number;
-  anexo: () => Anexo | null;
-}
-
 const LIMITE_DO_TEXTO = 6000;
 const corta = (t: string) => (t.length > LIMITE_DO_TEXTO ? `${t.slice(0, LIMITE_DO_TEXTO)}\n[... cortado]` : t);
 
@@ -79,7 +72,6 @@ export class AnexosService {
   private readonly editor = inject(EditorService);
 
   readonly lista = signal<Anexo[]>([]);
-  readonly menu = signal<MenuDeAnexo | null>(null);
   readonly imagens = signal<ImagemAnexada[]>([]);
 
   /** Anexa uma imagem (colar, arrastar ou escolher arquivo). Devolve true se entrou. */
@@ -163,16 +155,6 @@ export class AnexosService {
     const l = this.lista();
     if (!l.length) return '';
     return `Anexado pelo usuário (${l.length}):\n\n${l.map((a) => `### ${a.rotulo}\n${a.texto}`).join('\n\n')}\n\n`;
-  }
-
-  abrirMenu(e: MouseEvent, anexo: () => Anexo | null): void {
-    e.preventDefault();
-    e.stopPropagation();
-    this.menu.set({ x: e.clientX, y: e.clientY, anexo });
-  }
-
-  fecharMenu(): void {
-    this.menu.set(null);
   }
 
   // ---------- o que está em foco ----------
@@ -326,8 +308,7 @@ export class AnexosService {
     return { id: `endpoint:${e.id}`, rotulo: `${e.verbo} ${s.urlRelativa(e)}`, icone: '🌐', texto: corta(texto) };
   }
 
-  doBanco(): Anexo | null {
-    const p = this.injetor.get(BancoService).perfilAtivo();
+  doBanco(p = this.injetor.get(BancoService).perfilAtivo()): Anexo | null {
     if (!p) return null;
     return {
       id: `banco:${p.id}`,
@@ -372,6 +353,33 @@ export class AnexosService {
       icone: '⎇',
       texto: `git: branch ${e.branch ?? '(HEAD destacado)'}${e.upstream ? ` → ${e.upstream} (${e.aFrente} à frente, ${e.atras} atrás)` : ''}${e.operacao ? ` · ${e.operacao} em andamento` : ''}\n${alt.length ? `${alt.length} alterados:\n${alt.slice(0, 80).map((a) => `${a.letra} ${a.relativo}`).join('\n')}` : 'nada alterado'}`,
     };
+  }
+
+  /** As linhas de um arquivo aberto (margem do editor, ▶ de teste). */
+  doTrecho(caminho: string, de: number, ate: number): Anexo | null {
+    const m = this.editor.bufferDe(caminho)?.modelo;
+    return m ? this.doModelo(m, de, ate) : null;
+  }
+
+  /** O botão direito num editor qualquer (arquivo, diff, merge, histórico). */
+  doEditor(ed: monaco.editor.ICodeEditor): Anexo | null {
+    if (ed === this.editor.instancia && this.projeto.raiz() && this.editor.bufferAtivo()) return this.doCodigo();
+    const m = ed.getModel();
+    if (!m) return null;
+    const sel = ed.getSelection();
+    if (sel && !sel.isEmpty()) return this.doModelo(m, sel.startLineNumber, sel.endLineNumber);
+    const linha = ed.getPosition()?.lineNumber ?? 1;
+    return this.doModelo(m, linha - 8, linha + 8);
+  }
+
+  private doModelo(m: monaco.editor.ITextModel, de: number, ate: number): Anexo {
+    const ini = Math.max(1, de);
+    const fim = Math.min(m.getLineCount(), Math.max(ini, ate));
+    const raiz = (this.projeto.raiz() ?? '').replace(/\\/g, '/');
+    const rel = m.uri.fsPath.replace(/\\/g, '/').replace(`${raiz}/`, '');
+    const nome = rel.split('/').pop() || 'trecho';
+    const linhas = m.getLinesContent().slice(ini - 1, fim).map((t, i) => `${String(ini + i).padStart(String(fim).length)}  ${t}`).join('\n');
+    return { id: `codigo:${rel}:${ini}-${fim}`, rotulo: `${nome}:${ini}-${fim}`, icone: '‹›', texto: corta(`${rel}, linhas ${ini}-${fim}:\n${linhas}`) };
   }
 
   /** A seleção do editor ou as linhas em volta do cursor. */

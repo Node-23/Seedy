@@ -1,3 +1,4 @@
+import { anexoDeTexto, MenuService } from '../menu/menu.service';
 import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { EditorService } from '../editor/editor.service';
 import { LayoutService } from '../layout/layout.service';
@@ -29,13 +30,13 @@ type Linha = { chave: string; arquivo: ArquivoComProblemas; problema: Problema |
       <div #lista class="problemas-lista" role="listbox" tabindex="0" (keydown)="teclar($event)">
         @for (l of linhas(); track l.chave; let n = $index) {
           @if (l.problema; as x) {
-            <div class="problema" role="option" [class.sel]="n === indice()" [attr.aria-selected]="n === indice()" [title]="x.mensagem" (click)="indice.set(n); ativar(l)">
+            <div class="problema" role="option" [class.sel]="n === indice()" [attr.aria-selected]="n === indice()" [title]="x.mensagem" (click)="indice.set(n); ativar(l)" (contextmenu)="menu($event, l, n)">
               <span [class]="x.erro ? 'erro-texto' : 'aviso-texto'">{{ x.erro ? '✕' : '▲' }}</span>
               <span class="mensagem">{{ x.mensagem }}</span>
               <span class="posicao suave">{{ x.linha }}:{{ x.coluna }}</span>
             </div>
           } @else {
-            <div class="problema arquivo" role="option" [class.sel]="n === indice()" [attr.aria-selected]="n === indice()" (click)="indice.set(n); ativar(l)">
+            <div class="problema arquivo" role="option" [class.sel]="n === indice()" [attr.aria-selected]="n === indice()" (click)="indice.set(n); ativar(l)" (contextmenu)="menu($event, l, n)">
               <span class="suave">{{ fechados().has(l.arquivo.uri) ? '▸' : '▾' }}</span>
               <b>{{ l.arquivo.nome }}</b>
               <span class="suave mensagem">{{ l.arquivo.pasta }}</span>
@@ -55,6 +56,7 @@ type Linha = { chave: string; arquivo: ArquivoComProblemas; problema: Problema |
   `,
 })
 export class ProblemasComponent {
+  private readonly menus = inject(MenuService);
   protected readonly p = inject(ProblemasService);
   private readonly editor = inject(EditorService);
   private readonly layout = inject(LayoutService);
@@ -123,4 +125,28 @@ export class ProblemasComponent {
     e.preventDefault();
     e.stopPropagation();
   }
+
+  // ---------- botão direito ----------
+  protected menu(e: MouseEvent, l: Linha, n: number): void {
+    this.indice.set(n);
+    this.lista().nativeElement.focus();
+    const x = l.problema;
+    const onde = l.arquivo.pasta ? `${l.arquivo.pasta}/${l.arquivo.nome}` : l.arquivo.nome;
+    const texto = (p: Problema) => `${p.erro ? 'erro' : 'aviso'} em ${onde}:${p.linha}:${p.coluna}: ${p.mensagem}`;
+    this.menus.abrir(e, {
+      titulo: l.arquivo.nome,
+      itens: x
+        ? [
+            { rotulo: 'Ir até a linha', marca: '⇢', tecla: '⏎', fazer: () => void this.p.ir(x) },
+            { rotulo: 'Ações rápidas', marca: '💡', tecla: '.', fazer: () => void this.p.ir(x).then(() => setTimeout(() => this.editor.instancia?.trigger('problemas', 'editor.action.quickFix', null), 100)) },
+            { rotulo: 'Copiar mensagem', marca: '⧉', tecla: 'y', fazer: () => void this.menus.copiar(x.mensagem, 'mensagem copiada') },
+          ]
+        : [
+            { rotulo: this.fechados().has(l.arquivo.uri) ? 'Abrir' : 'Fechar', marca: '▾', tecla: '⏎', fazer: () => this.ativar(l) },
+            { rotulo: 'Copiar caminho', marca: '⧉', tecla: 'y', fazer: () => void this.menus.copiar(onde, `copiado: ${onde}`) },
+          ],
+      ia: () => (x ? anexoDeTexto(`${x.erro ? 'erro' : 'aviso'} ${l.arquivo.nome}:${x.linha}`, texto(x), '✕') : anexoDeTexto(`problemas de ${l.arquivo.nome}`, l.arquivo.problemas.map(texto).join('\n'), '✕')),
+    });
+  }
+
 }

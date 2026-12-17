@@ -1,3 +1,6 @@
+import { nomeBase } from '../nucleo/ponte';
+import { MenuService, anexoDeTexto } from '../menu/menu.service';
+import { HistoricoService } from '../historico/historico.service';
 import { Component, inject } from '@angular/core';
 import { EditorService } from '../editor/editor.service';
 import { ProjetoService } from '../nucleo/projeto.service';
@@ -11,6 +14,7 @@ import { ExecucaoService } from '../execucao/execucao.service';
 import { CAMINHO_DO_LOGO, VIEWBOX_DO_LOGO } from '../marca/logo';
 import { DockerService } from '../containers/docker.service';
 import { SinoComponent } from '../notificacoes/sino.component';
+import { ProjetosService } from '../projetos/projetos.service';
 
 /**
  * Barra de cima: menu, projeto, buffers abertos, RUN/DEBUG, ações da tela atual e controles
@@ -24,7 +28,7 @@ import { SinoComponent } from '../notificacoes/sino.component';
       <button class="botao-quadrado grande logo" aria-label="Menu de atalhos" title="Atalhos (Ctrl+Shift+Espaço)" (click)="atalhos.alternarLider()">
         <svg width="28" height="28" [attr.viewBox]="viewBoxDoLogo" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" [attr.d]="logo"></path></svg>
       </button>
-      <button class="chip-projeto" title="Abrir outro projeto (Alt+Shift+O)" (click)="projeto.escolher()">
+      <button class="chip-projeto" title="Trocar de projeto (Alt+Shift+O)" (click)="projetos.abrirJanela()" (contextmenu)="menuDoProjeto($event)">
         <span class="forte">{{ projeto.nome() ?? 'abrir projeto' }}</span>
         @if (layout.tela() === 'merge') {
           <span class="suave">merge: {{ merge.deles() || git.estado()?.operacao }} → {{ projeto.branch() }}</span>
@@ -71,7 +75,7 @@ import { SinoComponent } from '../notificacoes/sino.component';
       @if (layout.tela() === 'editor') {
       <nav class="buffers" aria-label="Buffers abertos" data-tauri-drag-region>
         @for (b of editor.buffers(); track b.caminho; let i = $index) {
-          <div class="buffer" [class.ativo]="b.caminho === editor.ativo()">
+          <div class="buffer" [class.ativo]="b.caminho === editor.ativo()" (contextmenu)="menuDoBuffer($event, b.caminho, b.nome)">
             <button class="buffer-nome" (click)="editor.ativo.set(b.caminho)">
               {{ i + 1 }} {{ b.nome }}@if (editor.sujo(b)) {<span class="sujo"> ●</span>}
             </button>
@@ -109,7 +113,10 @@ import { SinoComponent } from '../notificacoes/sino.component';
   `,
 })
 export class BarraTopoComponent {
+  private readonly menus = inject(MenuService);
+  private readonly historico = inject(HistoricoService);
   protected readonly editor = inject(EditorService);
+  protected readonly projetos = inject(ProjetosService);
   protected readonly projeto = inject(ProjetoService);
   protected readonly atalhos = inject(AtalhosService);
   protected readonly layout = inject(LayoutService);
@@ -132,4 +139,39 @@ export class BarraTopoComponent {
     this.layout.tela.set('editor');
     queueMicrotask(() => this.editor.focar());
   }
+
+  // ---------- botão direito ----------
+  protected menuDoProjeto(e: MouseEvent): void {
+    const raiz = this.projeto.raiz();
+    if (!raiz) return;
+    this.menus.abrir(e, {
+      titulo: nomeBase(raiz),
+      itens: [
+        { rotulo: 'Trocar de projeto', marca: '⇄', tecla: 't', fazer: () => this.projetos.abrirJanela() },
+        { rotulo: 'Copiar caminho', marca: '⧉', tecla: 'y', fazer: () => void this.menus.copiar(raiz, `copiado: ${raiz}`) },
+        { rotulo: 'Abrir no explorador de arquivos', marca: '↗', tecla: 'e', fazer: () => void ponte.arquivos.mostrarNoExplorador(raiz) },
+      ],
+      ia: () => anexoDeTexto(`projeto ${nomeBase(raiz)}`, `projeto aberto: ${raiz}${this.projeto.branch() ? `, branch ${this.projeto.branch()}` : ''}`, '▸'),
+    });
+  }
+
+  protected menuDoBuffer(e: MouseEvent, caminho: string, nome: string): void {
+    const outros = () => this.editor.buffers().filter((b) => b.caminho !== caminho);
+    this.menus.abrir(e, {
+      titulo: nome,
+      itens: [
+        { rotulo: 'Salvar', marca: '✓', tecla: 's', fazer: () => void this.editor.salvar(caminho) },
+        { rotulo: 'Fechar', marca: '×', tecla: 'f', fazer: () => this.editor.fechar(caminho) },
+        { rotulo: 'Fechar os outros', marca: '×', tecla: 'o', desligado: !outros().length, fazer: () => outros().forEach((b) => this.editor.fechar(b.caminho)) },
+        { rotulo: 'Copiar caminho', marca: '⧉', tecla: 'y', separar: true, fazer: () => void this.menus.copiar(caminho, `copiado: ${caminho}`) },
+        { rotulo: 'Histórico local', marca: '↺', tecla: 'h', fazer: () => this.historico.abrirLocal(caminho) },
+        { rotulo: 'Histórico no Git', marca: '⎇', tecla: 'g', fazer: () => this.historico.abrirNoGit(caminho) },
+      ],
+      ia: () => {
+        const m = this.editor.bufferDe(caminho)?.modelo;
+        return m ? anexoDeTexto(nome, `arquivo ${caminho}:\n${m.getValue()}`, '‹›') : null;
+      },
+    });
+  }
+
 }

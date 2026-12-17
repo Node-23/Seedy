@@ -1,3 +1,4 @@
+import { anexoDeTexto, MenuService } from '../menu/menu.service';
 import { Component, computed, effect, ElementRef, inject, OnDestroy, signal, untracked, viewChild } from '@angular/core';
 import { EscolhaService } from '../escolha/escolha.service';
 import { AnexosService } from '../ia/anexos.service';
@@ -7,13 +8,7 @@ import { primeiraLinha, separarTitulo } from './arquivo-http';
 import { EndpointsService } from './endpoints.service';
 import { LinhaDeRequisicao, RequisicoesService } from './requisicoes.service';
 import { ModosDeRequisicaoComponent } from './modos.component';
-
-interface ItemDoMenu {
-  rotulo: string;
-  tecla: string;
-  fazer: () => void;
-  perigo?: boolean;
-}
+import type { Anexo } from '../ia/anexos.service';
 
 const FRASE_PARA_A_IA = 'crie uma requisição para cada endpoint do sistema';
 
@@ -117,21 +112,11 @@ const FRASE_PARA_A_IA = 'crie uma requisição para cada endpoint do sistema';
         }
       </div>
 
-      @if (menu(); as m) {
-        <div #caixaMenu class="menu-gutter" role="menu" tabindex="-1" [style.left.px]="m.x" [style.top.px]="m.y"
-             (keydown)="teclarNoMenu($event)" (focusout)="aoSairDoMenu($event)" (contextmenu)="$event.preventDefault()">
-          <div class="menu-gutter-titulo suave">{{ m.titulo }}</div>
-          @for (item of m.itens; track item.rotulo; let i = $index) {
-            <button class="menu-gutter-item" role="menuitem" [class.sel]="i === selMenu()" [class.erro-texto]="item.perigo" (mouseenter)="selMenu.set(i)" (click)="escolherNoMenu(item)">
-              <span>{{ item.rotulo }}</span><span class="espaco"></span><kbd>{{ item.tecla }}</kbd>
-            </button>
-          }
-        </div>
-      }
     </div>
   `,
 })
 export class RequisicoesSalvasComponent implements OnDestroy {
+  private readonly menus = inject(MenuService);
   protected readonly r = inject(RequisicoesService);
   protected readonly s = inject(EndpointsService);
   private readonly anexos = inject(AnexosService);
@@ -140,12 +125,9 @@ export class RequisicoesSalvasComponent implements OnDestroy {
   private readonly layout = inject(LayoutService);
   protected readonly frase = FRASE_PARA_A_IA;
   protected readonly sel = signal(0);
-  protected readonly menu = signal<{ x: number; y: number; titulo: string; itens: ItemDoMenu[] } | null>(null);
-  protected readonly selMenu = signal(0);
   private readonly raiz = viewChild.required<ElementRef<HTMLElement>>('raiz');
   private readonly campoBusca = viewChild<ElementRef<HTMLInputElement>>('campoBusca');
   private readonly campoPedido = viewChild<ElementRef<HTMLTextAreaElement>>('campoPedido');
-  private readonly caixaMenu = viewChild<ElementRef<HTMLElement>>('caixaMenu');
   /** O que foi digitado e ainda não foi gravado. */
   private rascunho: { id: string; texto: string } | null = null;
 
@@ -283,15 +265,19 @@ export class RequisicoesSalvasComponent implements OnDestroy {
   }
 
   protected mandarParaIa(): void {
+    this.anexos.adicionar(this.anexoDaAtual());
+  }
+
+  private anexoDaAtual(): Anexo | null {
     const q = this.r.atual();
-    if (!q) return;
+    if (!q) return null;
     const res = this.resultado()?.resposta;
-    this.anexos.adicionar({
+    return {
       id: `requisicao:${q.id}`,
       rotulo: q.nome,
       icone: '🌐',
       texto: `requisição salva "${q.pasta ? `${q.pasta} / ` : ''}${q.nome}" (.seedy/requisicoes.http)\n${q.texto}${res ? `\n\núltima resposta: ${res.status} (${res.ms} ms)\n${res.corpo.slice(0, 4000)}` : ''}`,
-    });
+    };
   }
 
   protected pedirParaIa(): void {
@@ -307,68 +293,42 @@ export class RequisicoesSalvasComponent implements OnDestroy {
   // ---------- botão direito ----------
 
   protected abrirMenu(e: MouseEvent, i: number | null): void {
-    e.preventDefault();
-    e.stopPropagation();
     if (i !== null) this.escolher(i);
-    const l = i === null ? null : this.linha();
-    const itens: ItemDoMenu[] = !l
-      ? [
-          { rotulo: 'nova requisição', tecla: 'n', fazer: () => void this.nova('') },
-          { rotulo: 'abrir o arquivo', tecla: 'o', fazer: () => void this.r.abrirArquivo() },
-        ]
-      : l.tipo === 'pasta'
-        ? [
-            { rotulo: 'nova requisição aqui', tecla: 'n', fazer: () => void this.nova(l.pasta) },
-            { rotulo: 'renomear a pasta', tecla: 'F2', fazer: () => void this.renomear() },
-            { rotulo: 'apagar a pasta', tecla: 'del', fazer: () => void this.apagar(), perigo: true },
-          ]
-        : [
-            { rotulo: 'editar', tecla: 'e', fazer: () => this.editar() },
-            { rotulo: 'renomear', tecla: 'F2', fazer: () => void this.renomear() },
-            { rotulo: 'duplicar', tecla: 'd', fazer: () => void this.duplicar() },
-            { rotulo: 'enviar', tecla: 'ctrl ⏎', fazer: () => void this.enviar() },
-            { rotulo: 'copiar curl', tecla: 'y', fazer: () => void this.curl() },
-            { rotulo: 'apagar', tecla: 'del', fazer: () => void this.apagar(), perigo: true },
-          ];
-    this.selMenu.set(0);
-    this.menu.set({ x: e.clientX, y: e.clientY, titulo: !l ? 'REQUISIÇÕES' : l.tipo === 'pasta' ? l.pasta.toUpperCase() : l.r.nome.toUpperCase(), itens });
-    setTimeout(() => {
-      const el = this.caixaMenu()?.nativeElement;
-      if (!el) return;
-      // Não sai da janela.
-      const r = el.getBoundingClientRect();
-      if (r.right > window.innerWidth - 8) el.style.left = `${window.innerWidth - r.width - 8}px`;
-      if (r.bottom > window.innerHeight - 8) el.style.top = `${window.innerHeight - r.height - 8}px`;
-      el.focus();
-    });
-  }
-
-  protected escolherNoMenu(item: ItemDoMenu): void {
-    this.menu.set(null);
     this.focar();
-    item.fazer();
-  }
-
-  protected teclarNoMenu(e: KeyboardEvent): void {
-    const m = this.menu();
-    if (!m) return;
-    const n = m.itens.length;
-    const porTecla = m.itens.find((i) => i.tecla === e.key || (i.tecla === 'del' && e.key === 'Delete'));
-    if (e.key === 'Escape') {
-      this.menu.set(null);
-      this.focar();
-    } else if (e.key === 'j' || e.key === 'ArrowDown') this.selMenu.set((this.selMenu() + 1) % n);
-    else if (e.key === 'k' || e.key === 'ArrowUp') this.selMenu.set((this.selMenu() + n - 1) % n);
-    else if (e.key === 'Enter') this.escolherNoMenu(m.itens[this.selMenu()]);
-    else if (porTecla) this.escolherNoMenu(porTecla);
-    else return;
-    e.preventDefault();
-    e.stopPropagation();
-  }
-
-  protected aoSairDoMenu(e: FocusEvent): void {
-    const el = this.caixaMenu()?.nativeElement;
-    if (el && !el.contains(e.relatedTarget as Node | null)) this.menu.set(null);
+    const l = i === null ? null : this.linha();
+    const deTexto = (rotulo: string, pasta: string | null) => () =>
+      anexoDeTexto(rotulo, this.r.itens().filter((x) => pasta === null || x.pasta === pasta).map((x) => `### ${x.pasta ? `${x.pasta} / ` : ''}${x.nome}\n${x.texto}`).join('\n\n'), '🌐');
+    this.menus.abrir(e, !l
+      ? {
+          titulo: 'REQUISIÇÕES',
+          itens: [
+            { rotulo: 'Nova requisição', marca: '＋', tecla: 'n', fazer: () => void this.nova('') },
+            { rotulo: 'Abrir o arquivo', marca: '↗', tecla: 'o', fazer: () => void this.r.abrirArquivo() },
+          ],
+          ia: deTexto('requisições salvas', null),
+        }
+      : l.tipo === 'pasta'
+        ? {
+            titulo: l.pasta.toUpperCase(),
+            itens: [
+              { rotulo: 'Nova requisição aqui', marca: '＋', tecla: 'n', fazer: () => void this.nova(l.pasta) },
+              { rotulo: 'Renomear a pasta', marca: '✎', tecla: 'F2', fazer: () => void this.renomear() },
+              { rotulo: 'Apagar a pasta', marca: '✕', tecla: 'del', separar: true, perigo: true, fazer: () => void this.apagar() },
+            ],
+            ia: deTexto(`requisições de ${l.pasta}`, l.pasta),
+          }
+        : {
+            titulo: l.r.nome.toUpperCase(),
+            itens: [
+              { rotulo: 'Editar', marca: '✎', tecla: 'e', fazer: () => this.editar() },
+              { rotulo: 'Renomear', marca: 'A', tecla: 'F2', fazer: () => void this.renomear() },
+              { rotulo: 'Duplicar', marca: '⧉', tecla: 'd', fazer: () => void this.duplicar() },
+              { rotulo: 'Enviar', marca: '▶', tecla: 'ctrl ⏎', fazer: () => void this.enviar() },
+              { rotulo: 'Copiar curl', marca: '⌘', tecla: 'y', fazer: () => void this.curl() },
+              { rotulo: 'Apagar', marca: '✕', tecla: 'del', separar: true, perigo: true, fazer: () => void this.apagar() },
+            ],
+            ia: () => this.anexoDaAtual(),
+          });
   }
 
   // ---------- teclado ----------

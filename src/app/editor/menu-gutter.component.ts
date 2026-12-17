@@ -12,7 +12,7 @@ import { MenuGutterService } from './menu-gutter.service';
         @for (item of g.itens(); track item.id; let i = $index) {
           <button class="menu-gutter-item" role="menuitem" [class.sel]="i === sel()" [disabled]="item.desabilitado"
                   (mouseenter)="sel.set(i)" (click)="g.escolher(item.id)">
-            <span [class]="item.id === 'bookmark' ? 'marca-bookmark' : 'marca-breakpoint'">{{ item.id === 'bookmark' ? '▮' : '●' }}</span>
+            <span [class]="item.id === 'bookmark' ? 'marca-bookmark' : item.id === 'ia' ? 'destaque-texto' : 'marca-breakpoint'">{{ item.id === 'bookmark' ? '▮' : item.id === 'ia' ? '✦' : '●' }}</span>
             <span>{{ item.rotulo }}</span>
             <span class="espaco"></span>
             <kbd>{{ item.dica }}</kbd>
@@ -61,6 +61,7 @@ export class MenuGutterComponent {
     else if (e.key === 'Enter' && habilitado(this.sel())) void this.g.escolher(itens[this.sel()].id);
     else if (e.key === 'b') void this.g.escolher('bookmark');
     else if (e.key === 'p' && habilitado(1)) void this.g.escolher('breakpoint');
+    else if (e.key.toLowerCase() === 'a') void this.g.escolher('ia');
     else return;
     e.preventDefault();
     e.stopPropagation();

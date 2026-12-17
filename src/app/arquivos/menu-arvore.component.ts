@@ -1,6 +1,10 @@
 import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
-import { nomeBase } from '../nucleo/ponte';
-import { ArquivosService } from './arquivos.service';
+import { nomeBase, ponte } from '../nucleo/ponte';
+import { ProjetoService } from '../nucleo/projeto.service';
+import { EditorService } from '../editor/editor.service';
+import { AnexosService } from '../ia/anexos.service';
+import { anexoDeTexto } from '../menu/menu.service';
+import { Alvo, ArquivosService } from './arquivos.service';
 import { HistoricoService } from '../historico/historico.service';
 import { ItemNovo, nomeDaClasse } from './modelos';
 
@@ -46,6 +50,9 @@ import { ItemNovo, nomeDaClasse } from './modelos';
 export class MenuArvoreComponent {
   protected readonly a = inject(ArquivosService);
   private readonly historico = inject(HistoricoService);
+  private readonly projeto = inject(ProjetoService);
+  private readonly editor = inject(EditorService);
+  private readonly anexos = inject(AnexosService);
   private readonly caixa = viewChild<ElementRef<HTMLElement>>('caixa');
 
   private readonly todos = [
@@ -59,6 +66,7 @@ export class MenuArvoreComponent {
     { id: 'renomear', marca: '✎', rotulo: 'Renomear', atalho: 'r', separar: true },
     { id: 'apagar', marca: '✕', rotulo: 'Apagar', atalho: 'd', separar: false },
     { id: 'explorador', marca: '↗', rotulo: 'Abrir no explorador de arquivos', atalho: 'e', separar: true },
+    { id: 'ia', marca: '✦', rotulo: 'Mandar para a IA', atalho: 'a', separar: true },
   ];
 
   /** O nome da classe só aparece para um .java numa pasta de fontes. */
@@ -145,7 +153,26 @@ export class MenuArvoreComponent {
     }
     else if (id === 'renomear') this.a.pedirRenomear(alvo);
     else if (id === 'apagar') this.a.pedirApagar(alvo);
-    else void this.a.explorador(alvo);
+    else if (id === 'ia') {
+      this.a.fechar();
+      void this.mandarParaIa(alvo);
+    } else void this.a.explorador(alvo);
+  }
+
+  /** O arquivo vai com o conteúdo (o do editor, se aberto); a pasta, com a lista do que tem. */
+  private async mandarParaIa(alvo: Alvo): Promise<void> {
+    const raiz = (this.projeto.raiz() ?? '').replace(/\\/g, '/');
+    const rel = alvo.caminho.replace(/\\/g, '/').replace(`${raiz}/`, '');
+    let conteudo = '';
+    try {
+      conteudo = alvo.pasta
+        ? (await ponte.lerPasta(alvo.caminho)).map((x) => `  ${x.nome}${x.pasta ? '/' : ''}`).join('\n')
+        : (this.editor.bufferDe(alvo.caminho)?.modelo.getValue() ?? (await ponte.lerArquivo(alvo.caminho)));
+    } catch {
+      conteudo = '(não consegui ler o conteúdo: binário ou sem permissão)';
+    }
+    const nome = `${this.ultimo(alvo.caminho)}${alvo.pasta ? '/' : ''}`;
+    this.anexos.adicionar(anexoDeTexto(nome, `${alvo.pasta ? 'pasta' : 'arquivo'} ${rel}:\n${conteudo}`, alvo.pasta ? '▸' : '‹›'));
   }
 
   protected novo(i: ItemNovo): void {

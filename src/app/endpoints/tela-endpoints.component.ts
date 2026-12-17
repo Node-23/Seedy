@@ -1,3 +1,4 @@
+import { anexoDeTexto, MenuService } from '../menu/menu.service';
 import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { AnexosService } from '../ia/anexos.service';
 import { EndpointInfo, EndpointsService, VERBOS } from './endpoints.service';
@@ -49,11 +50,11 @@ import { RequisicoesService } from './requisicoes.service';
           <div class="testes-lista" role="tree">
             @for (l of s.linhas(); track l.chave; let i = $index) {
               @if (l.tipo === 'grupo') {
-                <div class="endpoint-grupo" [class.sel]="i === sel()" [id]="'epl-' + i" (click)="sel.set(i); s.alternarGrupo(l.chave)">
+                <div class="endpoint-grupo" [class.sel]="i === sel()" [id]="'epl-' + i" (click)="sel.set(i); s.alternarGrupo(l.chave)" (contextmenu)="menuDoGrupo($event, l.chave, l.controller.nome, l.controller.rota ?? '', l.aberto, i)">
                   <span class="suave">{{ l.aberto ? '▾' : '▸' }}</span><b>{{ l.controller.nome }}</b><span class="suave">{{ l.controller.rota }}</span><span class="testes-direita">{{ l.total }}</span>
                 </div>
               } @else {
-                <div class="endpoint-linha" [class.sel]="i === sel()" [id]="'epl-' + i" (click)="escolher(i)" (dblclick)="s.abrirNoCodigo(l.e)">
+                <div class="endpoint-linha" [class.sel]="i === sel()" [id]="'epl-' + i" (click)="escolher(i)" (dblclick)="s.abrirNoCodigo(l.e)" (contextmenu)="menuDoEndpoint($event, l.e, i)">
                   <span class="verbo" [attr.data-verbo]="l.e.verbo">{{ l.e.verbo }}</span><span [class.negrito]="i === sel()">{{ s.urlRelativa(l.e) }}</span>
                   <span class="testes-direita">
                     @if (l.e.http.acesso) { <span class="aviso-texto" [title]="l.e.http.acesso">🔒</span> }
@@ -140,6 +141,7 @@ import { RequisicoesService } from './requisicoes.service';
   `,
 })
 export class TelaEndpointsComponent {
+  private readonly menus = inject(MenuService);
   protected readonly s = inject(EndpointsService);
   protected readonly anexos = inject(AnexosService);
   protected readonly verbos = VERBOS;
@@ -284,4 +286,36 @@ export class TelaEndpointsComponent {
     e.preventDefault();
     e.stopPropagation();
   }
+
+  // ---------- botão direito ----------
+  protected menuDoEndpoint(ev: MouseEvent, e: EndpointInfo, i: number): void {
+    this.escolher(i);
+    this.raiz()?.nativeElement.focus();
+    const url = this.s.urlRelativa(e);
+    this.menus.abrir(ev, {
+      titulo: `${e.verbo} ${url}`,
+      itens: [
+        { rotulo: 'Abrir no código', marca: '⇢', tecla: '⏎', fazer: () => this.s.abrirNoCodigo(e) },
+        { rotulo: 'Chamar agora', marca: '▶', tecla: 'c', desligado: this.s.chamando(), fazer: () => void this.s.chamar() },
+        { rotulo: 'Salvar nas requisições', marca: '✓', tecla: 's', fazer: () => void this.salvarNasSalvas() },
+        { rotulo: 'Copiar curl', marca: '⧉', tecla: 'y', fazer: () => void this.s.copiarCurl() },
+        { rotulo: 'Copiar URL', marca: '⌘', tecla: 'u', fazer: () => void this.menus.copiar(`${this.s.base()}${url}`, 'URL copiada') },
+      ],
+      ia: () => this.anexos.doEndpoint(e),
+    });
+  }
+
+  protected menuDoGrupo(ev: MouseEvent, chave: string, nome: string, rota: string, aberto: boolean, i: number): void {
+    this.sel.set(i);
+    this.raiz()?.nativeElement.focus();
+    this.menus.abrir(ev, {
+      titulo: nome,
+      itens: [
+        { rotulo: aberto ? 'Fechar' : 'Abrir', marca: aberto ? '▸' : '▾', tecla: '⏎', fazer: () => this.s.alternarGrupo(chave) },
+        { rotulo: 'Copiar rota', marca: '⧉', tecla: 'y', desligado: !rota, fazer: () => void this.menus.copiar(rota, `copiado: ${rota}`) },
+      ],
+      ia: () => anexoDeTexto(`endpoints ${nome}`, `endpoints de ${nome}:\n${this.s.todos().filter((x) => x.controller.nome === nome).map((x) => `  ${x.verbo} ${this.s.urlRelativa(x)} — ${x.metodo.nome}`).join('\n')}`, '🌐'),
+    });
+  }
+
 }

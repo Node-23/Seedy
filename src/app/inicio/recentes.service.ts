@@ -13,10 +13,36 @@ export interface Recente {
 const CHAVE = 'seedy.recentes';
 const LIMITE = 20;
 
+/** A cor da sigla e da etiqueta de cada tipo de projeto (variáveis do tema). */
+export const COR_DO_TIPO: Record<TipoDeProjeto, string> = {
+  'Spring Boot': '--destaque',
+  'Java · Maven': '--aviso',
+  'Java · Gradle': '--aviso',
+  'React · Vite': '--rosa',
+  React: '--rosa',
+  'Angular · Tauri': '--sucesso',
+  Tauri: '--sucesso',
+  Angular: '--sucesso',
+  Node: '--sucesso',
+  pasta: '--texto-suave',
+};
+
+/** Duas letras: as iniciais das palavras do nome da pasta, ou o começo dele. */
+export function siglaDe(caminho: string): string {
+  const nome = nomeBase(caminho);
+  const palavras = nome.replace(/([a-z])([A-Z])/g, '$1 $2').split(/[-_. ]+/).filter(Boolean);
+  return (palavras.length > 1 ? palavras[0][0] + palavras[1][0] : nome.slice(0, 2)).toUpperCase();
+}
+
 /** Os projetos abertos há pouco, para a tela de início. */
 @Injectable({ providedIn: 'root' })
 export class RecentesService {
   readonly lista = signal<Recente[]>(ler());
+
+  constructor() {
+    // Outra janela do Seedy mexeu na lista.
+    window.addEventListener('storage', (e) => e.key === CHAVE && this.lista.set(ler()));
+  }
 
   async registrar(caminho: string): Promise<void> {
     const tipo = await descobrirTipo(caminho).catch(() => 'pasta' as const);

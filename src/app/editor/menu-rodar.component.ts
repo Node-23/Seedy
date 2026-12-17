@@ -53,6 +53,7 @@ export class MenuRodarComponent {
     else if (e.key === 'Enter') void this.r.escolher(itens[this.sel()].id);
     else if (e.key === 'c' && tem('classe')) void this.r.escolher('classe');
     else if (e.key === 't' && tem('tela')) void this.r.escolher('tela');
+    else if (e.key.toLowerCase() === 'a') void this.r.escolher('ia');
     else return;
     e.preventDefault();
     e.stopPropagation();

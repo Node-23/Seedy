@@ -1,3 +1,4 @@
+import { anexoDeTexto, MenuService } from '../menu/menu.service';
 import { AnexosService } from '../ia/anexos.service';
 import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { NOMES_DO_TIPO, SIGLA_DO_TIPO, TestesService, FiltroDeTipo } from './testes.service';
@@ -50,7 +51,7 @@ const TIPOS: FiltroDeTipo[] = ['todos', 'unitario', 'integracao', 'api', 'e2e'];
                   <div class="testes-linha modulo" [class.sel]="i === sel()" (click)="sel.set(i)"><span class="suave">▾</span><b>{{ l.nome }}</b><span class="testes-direita suave">{{ l.total }} testes</span></div>
                 }
                 @case ('classe') {
-                  <div class="testes-linha classe" [class.sel]="i === sel()" [id]="'tst-' + i" (click)="sel.set(i); t.alternarClasse(l.chave)">
+                  <div class="testes-linha classe" [class.sel]="i === sel()" [id]="'tst-' + i" (click)="sel.set(i); t.alternarClasse(l.chave)" (contextmenu)="menuDaClasse($event, l.chave, l.nome, l.aberta, i)">
                     <span class="suave">{{ l.aberta ? '▾' : '▸' }}</span>{{ icone(l.estado) }}<span>{{ l.nome }}</span><span class="testes-direita suave">{{ l.segundos ? l.segundos.toFixed(1) + ' s' : '' }}</span>
                   </div>
                 }
@@ -132,13 +133,40 @@ const TIPOS: FiltroDeTipo[] = ['todos', 'unitario', 'integracao', 'api', 'e2e'];
   `,
 })
 export class TelaTestesComponent {
+  private readonly menus = inject(MenuService);
   protected readonly t = inject(TestesService);
   protected readonly anexos = inject(AnexosService);
 
   protected menuIa(e: MouseEvent, teste: TesteInfo, i: number): void {
     this.sel.set(i);
     this.t.selecionado.set(teste.id);
-    this.anexos.abrirMenu(e, () => this.anexos.doTeste(teste));
+    this.raiz().nativeElement.focus();
+    this.menus.abrir(e, {
+      titulo: teste.metodo,
+      itens: [
+        { rotulo: 'Rodar este teste', marca: '▶', tecla: '⏎', desligado: !!this.t.rodando(), fazer: () => void this.t.rodarTeste(teste) },
+        teste.linguagem === 'java' && { rotulo: 'Depurar este teste', marca: '🐞', tecla: 'd', desligado: !!this.t.rodando(), fazer: () => void this.t.depurarTeste(teste) },
+        { rotulo: 'Abrir no código', marca: '⇢', tecla: 'o', fazer: () => this.t.abrirNoCodigo(teste) },
+        this.t.estadoDe(teste) === 'falhou' && { rotulo: 'Explicar a falha com a IA', marca: '?', tecla: 'e', fazer: () => void this.t.explicarFalha(teste) },
+        { rotulo: 'Copiar nome', marca: '⧉', tecla: 'y', fazer: () => void this.menus.copiar(`${teste.classe}#${teste.metodo}`, 'nome copiado') },
+      ],
+      ia: () => this.anexos.doTeste(teste),
+    });
+  }
+
+  protected menuDaClasse(e: MouseEvent, chave: string, nome: string, aberta: boolean, i: number): void {
+    this.sel.set(i);
+    this.raiz().nativeElement.focus();
+    const dela = this.t.testes().filter((x) => x.classe === nome);
+    this.menus.abrir(e, {
+      titulo: nome,
+      itens: [
+        { rotulo: 'Rodar a classe', marca: '▶', tecla: 'r', desligado: !!this.t.rodando() || !dela.length, fazer: () => void this.t.rodarClasse(nome, dela[0].tipo) },
+        { rotulo: aberta ? 'Fechar' : 'Abrir', marca: aberta ? '▸' : '▾', tecla: '⏎', fazer: () => this.t.alternarClasse(chave) },
+        { rotulo: 'Copiar nome', marca: '⧉', tecla: 'y', fazer: () => void this.menus.copiar(nome, `copiado: ${nome}`) },
+      ],
+      ia: () => anexoDeTexto(`testes ${nome}`, `classe de teste ${nome} (${dela[0]?.relativo ?? ''}):\n${dela.map((x) => `  ${x.metodo}: ${this.t.estadoDe(x)}${this.t.resultadoDe(x)?.mensagem ? ` — ${this.t.resultadoDe(x)!.mensagem}` : ''}`).join('\n')}`, '✓'),
+    });
   }
 
   private readonly entender = inject(EntenderService);

@@ -1,3 +1,4 @@
+import { anexoDeTexto, MenuService } from '../menu/menu.service';
 import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { ServidorService } from './servidor.service';
 import { DepuradorService } from './depurador.service';
@@ -88,7 +89,7 @@ const NOME_DO_NIVEL = { erro: 'ERROR', aviso: 'WARN ', info: 'INFO ', debug: 'DE
           @for (it of itens(); track $index; let i = $index) {
             @if (it.tipo === 'linha') {
               <div class="log-linha" [attr.data-nivel]="it.l.nivel" [class.seedy]="it.l.seedy" [class.pilha]="it.l.pilha"
-                   [class.framework]="it.l.frame && !it.projeto" [class.selecionada]="i === sel()" (click)="sel.set(i)">
+                   [class.framework]="it.l.frame && !it.projeto" [class.selecionada]="i === sel()" (click)="sel.set(i)" (contextmenu)="menuDaLinha($event, i)">
                 @if (it.l.frame; as f) {
                   <span class="log-recuo">    at </span>
                   @if (it.projeto) {
@@ -158,6 +159,7 @@ const NOME_DO_NIVEL = { erro: 'ERROR', aviso: 'WARN ', info: 'INFO ', debug: 'DE
   `,
 })
 export class ServidorComponent {
+  private readonly menus = inject(MenuService);
   protected readonly s = inject(ServidorService);
   protected readonly exec = inject(ExecucaoService);
   protected readonly dep = inject(DepuradorService);
@@ -387,4 +389,28 @@ export class ServidorComponent {
     e.preventDefault();
     e.stopPropagation();
   }
+
+  // ---------- botão direito ----------
+  protected menuDaLinha(e: MouseEvent, i: number): void {
+    this.sel.set(i);
+    const itens = this.itens();
+    const it = itens[i];
+    if (it?.tipo !== 'linha') return;
+    const textos = (de: number, ate: number) => itens.slice(de, ate).flatMap((x) => (x.tipo === 'linha' ? [x.l.texto] : [])).join('\n');
+    const frame = it.projeto ? it.l.frame : null;
+    const selecao = window.getSelection()?.toString().trim() ?? '';
+    this.menus.abrir(e, {
+      titulo: 'SAÍDA',
+      itens: [
+        frame && { rotulo: 'Abrir no código', marca: '↗', tecla: 'o', fazer: () => void this.s.abrirFrame(frame) },
+        selecao && { rotulo: 'Copiar seleção', marca: '⧉', tecla: 's', fazer: () => void this.menus.copiar(selecao) },
+        { rotulo: 'Copiar linha', marca: '≡', tecla: 'y', fazer: () => void this.menus.copiar(it.l.texto, 'linha copiada') },
+        { rotulo: 'Copiar a saída toda', marca: '▤', tecla: 't', fazer: () => void this.menus.copiar(textos(0, itens.length), 'saída copiada') },
+        !this.mainEscolhida() && { rotulo: 'Limpar a saída', marca: '✕', tecla: 'l', separar: true, fazer: () => this.s.limpar() },
+      ],
+      // A linha clicada e o que vem depois dela (a pilha de um erro).
+      ia: () => anexoDeTexto(`log: ${(selecao || it.l.mensagem || it.l.texto).slice(0, 40)}`, selecao || textos(i, i + 30), '▶'),
+    });
+  }
+
 }

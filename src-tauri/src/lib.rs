@@ -57,17 +57,19 @@ pub fn run() {
                 use tauri::Manager;
                 mcp::iniciar(app.handle().clone(), app.state::<mcp::Mcp>().inner());
             }
-            {
-                use tauri::Manager;
-                if let Some(janela) = app.get_webview_window("principal") {
-                    icone::definir(&janela);
-                }
+            // A janela principal nasce aqui (e não pelo tauri.conf.json) para o "Colar" do
+            // botão direito e do terminal ler a área de transferência sem o WebView perguntar.
+            let principal = app.config().app.windows.iter().find(|j| j.label == "principal").cloned();
+            if let Some(config) = principal {
+                let janela = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?.enable_clipboard_access().build()?;
+                icone::definir(&janela);
             }
             carregamento::iniciar(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             arquivos::pasta_inicial,
+            arquivos::abrir_outra_janela,
             carregamento::carregamento_etapa,
             carregamento::carregamento_pronto,
             arquivos::ler_pasta,

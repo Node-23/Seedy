@@ -25,6 +25,24 @@ pub fn pasta_inicial() -> Option<String> {
         .map(|p| limpar_prefixo_windows(p.to_string_lossy().into_owned()))
 }
 
+/// Outro Seedy, já nesta pasta.
+#[tauri::command]
+pub fn abrir_outra_janela(pasta: String) -> Result<(), String> {
+    if !Path::new(&pasta).is_dir() {
+        return Err(format!("a pasta {pasta} não existe"));
+    }
+    // No AppImage o executável em uso fica numa montagem temporária: o certo é o próprio .AppImage.
+    let programa = match std::env::var_os("APPIMAGE") {
+        Some(caminho) => std::path::PathBuf::from(caminho),
+        None => std::env::current_exe().map_err(|e| e.to_string())?,
+    };
+    std::process::Command::new(programa)
+        .arg(&pasta)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("não consegui abrir outra janela: {e}"))
+}
+
 #[tauri::command]
 pub fn ler_pasta(caminho: String) -> Result<Vec<Entrada>, String> {
     let leitura = fs::read_dir(&caminho).map_err(|e| format!("não consegui abrir {caminho}: {e}"))?;

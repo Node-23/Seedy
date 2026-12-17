@@ -24,6 +24,17 @@ export interface Buffer {
 
 export type ModoVim = 'normal' | 'insert' | 'visual' | 'replace';
 
+/** As abas de um projeto que ficou em segundo plano. */
+export interface SessaoDoEditor {
+  abas: {
+    caminho: string;
+    /** O que estava sem salvar, e o que havia no disco naquela hora. */
+    alterado?: { conteudo: string; noDisco: string };
+  }[];
+  ativo: string | null;
+  divisao: { focado: 0 | 1; outro: string | null } | null;
+}
+
 /**
  * Buffers abertos (arquivos), qual está ativo, e o estado que a statusline
  * mostra (modo do vim, posição do cursor, linguagem).
@@ -404,6 +415,53 @@ export class EditorService {
     this.buffers.set(resto);
     if (this.ativo() === b.caminho) this.ativo.set(resto[Math.min(i, resto.length - 1)]?.caminho ?? null);
     b.modelo.dispose();
+  }
+
+  /** Tira as abas da tela e devolve o que é preciso para trazê-las de volta. */
+  async guardarSessao(): Promise<SessaoDoEditor> {
+    for (const instancia of this.instancias) {
+      const modelo = instancia?.getModel();
+      const vista = instancia?.saveViewState();
+      if (modelo && vista) this.estadosDeVista.set(modelo.uri.toString(), vista);
+    }
+    // Código de biblioteca vem do jdtls do projeto: não dá para reabrir depois.
+    const arquivos = this.buffers().filter((b) => !b.somenteLeitura);
+    const abas: SessaoDoEditor['abas'] = [];
+    for (const b of arquivos) {
+      if (!this.sujo(b)) abas.push({ caminho: b.caminho });
+      else {
+        const noDisco = await ponte.lerArquivo(b.caminho).catch(() => '');
+        abas.push({ caminho: b.caminho, alterado: { conteudo: b.modelo.getValue(), noDisco } });
+      }
+    }
+    const sessao: SessaoDoEditor = { abas, ativo: this.ativo(), divisao: this.divisao() };
+    const modelos = this.buffers().map((b) => b.modelo);
+    this.divisao.set(null);
+    this.ativo.set(null);
+    this.buffers.set([]);
+    this.historico = [];
+    this.posicaoNoHistorico = -1;
+    for (const modelo of modelos) modelo.dispose();
+    return sessao;
+  }
+
+  async restaurarSessao(sessao: SessaoDoEditor): Promise<void> {
+    for (const aba of sessao.abas) {
+      const buffer = await this.abrir(aba.caminho, undefined, undefined, false);
+      if (!buffer) {
+        if (aba.alterado) this.mensagens.erro(`não consegui reabrir "${nomeBase(aba.caminho)}", que tinha alterações não salvas`);
+        continue;
+      }
+      if (!aba.alterado) continue;
+      const semCr = (t: string) => t.replace(/\r\n/g, '\n');
+      if (semCr(buffer.modelo.getValue()) !== semCr(aba.alterado.noDisco))
+        this.mensagens.alerta(`"${buffer.nome}" mudou no disco enquanto o projeto estava em segundo plano; ficaram as suas alterações`);
+      buffer.modelo.pushEditOperations([], [{ range: buffer.modelo.getFullModelRange(), text: aba.alterado.conteudo }], () => null);
+      this.edicoes.update((n) => n + 1);
+    }
+    const tem = (c: string | null) => !!c && this.buffers().some((b) => b.caminho === c);
+    this.ativo.set(tem(sessao.ativo) ? sessao.ativo : (this.buffers()[0]?.caminho ?? null));
+    this.divisao.set(sessao.divisao && tem(sessao.divisao.outro) ? sessao.divisao : null);
   }
 
   proximo(passo: 1 | -1): void {

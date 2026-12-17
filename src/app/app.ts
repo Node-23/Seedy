@@ -66,6 +66,8 @@ import { PerguntaDoCompletarComponent } from './completar/pergunta.component';
 import { MenuArvoreComponent } from './arquivos/menu-arvore.component';
 import { NovoArquivoComponent } from './arquivos/novo-arquivo.component';
 import { RecentesComponent } from './arquivos/recentes.component';
+import { TrocarProjetoComponent } from './projetos/trocar-projeto.component';
+import { ProjetosService } from './projetos/projetos.service';
 import { ProblemasComponent } from './problemas/problemas.component';
 import { MenuRodarComponent } from './editor/menu-rodar.component';
 import { HistoricoLocalComponent } from './historico/historico-local.component';
@@ -74,7 +76,7 @@ import { HistoricoService } from './historico/historico.service';
 import { resumoDoPanico } from './notificacoes/relatorio';
 import { ponte } from './nucleo/ponte';
 import { MenuGutterComponent } from './editor/menu-gutter.component';
-import { MenuAnexoComponent } from './ia/menu-anexo.component';
+import { MenuComponent } from './menu/menu.component';
 import { DivisoresService } from './layout/divisores.service';
 import { TelaEntenderComponent } from './entender/tela-entender.component';
 import { EntenderService } from './entender/entender.service';
@@ -88,11 +90,11 @@ import { OpcoesExecucaoComponent } from './execucao/opcoes-execucao.component';
 
 @Component({
   selector: 'sd-raiz',
-  imports: [HistoricoLocalComponent, HistoricoGitComponent, RecentesComponent, ProblemasComponent, MenuRodarComponent, MenuArvoreComponent, NovoArquivoComponent, PerguntaDoCompletarComponent, 
+  imports: [HistoricoLocalComponent, HistoricoGitComponent, RecentesComponent, TrocarProjetoComponent, ProblemasComponent, MenuRodarComponent, MenuArvoreComponent, NovoArquivoComponent, PerguntaDoCompletarComponent, 
     NgTemplateOutlet, BarraTopoComponent, BarraStatusComponent, MenuLiderComponent, VimAjudaComponent, ArvoreComponent, EditorComponent, TerminalComponent,
     BuscaComponent, BuscaProjetoComponent, EscolhaComponent, GitComponent, DiffComponent, CommitComponent,
     GithubFormComponent, MergeComponent, ConexoesComponent, ResultadoSqlComponent, PerfilBancoComponent,
-    ServidorComponent, PerfilServidorComponent, IaComponent, RevisaoComponent, TelaDebugComponent, NovoProjetoComponent, ScriptsComponent, TelaContainersComponent, ContainersPainelComponent, TelaEntenderComponent, TelaConfiguracoesComponent, TelaTestesComponent, TelaEndpointsComponent, LoginEndpointsComponent, MenuGutterComponent, MenuAnexoComponent, MenuRegraComponent, ToastsComponent, ErroComponent, ListaDeNotificacoesComponent, BarraIconesComponent, TodoPainelComponent, OpcoesExecucaoComponent, InicioComponent,
+    ServidorComponent, PerfilServidorComponent, IaComponent, RevisaoComponent, TelaDebugComponent, NovoProjetoComponent, ScriptsComponent, TelaContainersComponent, ContainersPainelComponent, TelaEntenderComponent, TelaConfiguracoesComponent, TelaTestesComponent, TelaEndpointsComponent, LoginEndpointsComponent, MenuGutterComponent, MenuComponent, MenuRegraComponent, ToastsComponent, ErroComponent, ListaDeNotificacoesComponent, BarraIconesComponent, TodoPainelComponent, OpcoesExecucaoComponent, InicioComponent,
   ],
   template: `
     <div class="seedy" [class.so-inicio]="semProjeto()">
@@ -171,7 +173,6 @@ import { OpcoesExecucaoComponent } from './execucao/opcoes-execucao.component';
       <sd-menu-gutter />
       <sd-menu-rodar />
       <sd-menu-regra />
-      <sd-menu-anexo />
       <sd-busca />
       <sd-busca-projeto />
       <sd-commit />
@@ -190,11 +191,13 @@ import { OpcoesExecucaoComponent } from './execucao/opcoes-execucao.component';
       <!-- Avisos: fora da região principal, para valerem por cima de qualquer janela aberta. -->
       <sd-menu-arvore />
       <sd-recentes />
+      <sd-trocar-projeto />
       <sd-novo-arquivo />
       <sd-completar-pergunta />
       <sd-notificacoes />
       <sd-erro />
       <sd-toasts />
+      <sd-menu />
 
       <sd-menu-lider />
       <sd-vim-ajuda />
@@ -242,6 +245,7 @@ export class App {
     void inject(GithubService).iniciar();
     void inject(TemaService).iniciar();
     void inject(ConfigService).iniciar();
+    inject(ProjetosService); // guarda abas e terminais ao trocar de projeto
     void this.projeto.iniciar();
     // O núcleo avisa quando algo quebra nele (pânico no Rust).
     void ponte.aoFalhar((detalhe) => this.mensagens.falha(`o núcleo do Seedy falhou: ${resumoDoPanico(detalhe)}`, detalhe));

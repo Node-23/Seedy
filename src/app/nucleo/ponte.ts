@@ -581,6 +581,11 @@ export const ponte = {
     return noApp() ? invoke<string | null>('pasta_inicial') : RAIZ_EXEMPLO;
   },
 
+  /** Abre outro Seedy nesta pasta. */
+  async abrirOutraJanela(pasta: string): Promise<void> {
+    if (noApp()) await invoke<void>('abrir_outra_janela', { pasta });
+  },
+
   async lerPasta(caminho: string): Promise<Entrada[]> {
     return noApp() ? invoke<Entrada[]>('ler_pasta', { caminho }) : exemplo.lerPasta(caminho);
   },

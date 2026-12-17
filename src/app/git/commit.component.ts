@@ -1,3 +1,6 @@
+import { anexoDeTexto, MenuService } from '../menu/menu.service';
+import { EditorService } from '../editor/editor.service';
+import { LayoutService } from '../layout/layout.service';
 import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { CommitService } from './commit.service';
 import { ArquivoAlterado, GitService } from './git.service';
@@ -27,7 +30,7 @@ import { pedirComStream } from '../ia/stream';
               (keydown)="teclarLista($event)">
             @for (a of arquivos(); track a.relativo; let i = $index) {
               <li class="busca-item" role="option" [id]="'commit-arq-' + i" [class.selecionado]="i === sel()"
-                  [attr.aria-selected]="incluidos().has(a.relativo)" [title]="a.relativo" (click)="sel.set(i)">
+                  [attr.aria-selected]="incluidos().has(a.relativo)" [title]="a.relativo" (click)="sel.set(i)" (contextmenu)="menuDoArquivo($event, a, i)">
                 <span class="marca-escolha" [class.marcada]="incluidos().has(a.relativo)" (click)="alternar(a); $event.stopPropagation()">
                   {{ incluidos().has(a.relativo) ? '✓' : '' }}
                 </span>
@@ -79,6 +82,9 @@ import { pedirComStream } from '../ia/stream';
   `,
 })
 export class CommitComponent {
+  private readonly menus = inject(MenuService);
+  private readonly editor = inject(EditorService);
+  private readonly layout = inject(LayoutService);
   protected readonly servico = inject(CommitService);
   protected readonly git = inject(GitService);
   private readonly escolha = inject(EscolhaService);
@@ -315,4 +321,20 @@ export class CommitComponent {
     const t = await this.git.rodar(['diff', 'HEAD', '-M', '--', ...(a.de ? [a.de] : []), a.relativo]).catch(() => '');
     return lerDiffUnificado(t);
   }
+
+  // ---------- botão direito ----------
+  protected menuDoArquivo(e: MouseEvent, a: ArquivoAlterado, i: number): void {
+    this.sel.set(i);
+    this.menus.abrir(e, {
+      titulo: this.nome(a.relativo),
+      itens: [
+        { rotulo: this.incluidos().has(a.relativo) ? 'Desmarcar' : 'Marcar', marca: '✓', tecla: 'm', fazer: () => this.alternar(a) },
+        { rotulo: 'Abrir o arquivo', marca: '↗', tecla: 'o', desligado: a.letra === 'D', fazer: () => { this.servico.fechar(); this.layout.tela.set('editor'); void this.editor.abrir(a.caminho); } },
+        { rotulo: 'Copiar caminho', marca: '⧉', tecla: 'p', fazer: () => void this.menus.copiar(a.relativo, `copiado: ${a.relativo}`) },
+        { rotulo: 'Descartar as mudanças', marca: '✕', tecla: 'd', separar: true, perigo: true, fazer: () => void this.descartar() },
+      ],
+      ia: () => anexoDeTexto(`mudanças em ${this.nome(a.relativo)}`, `${a.relativo} (${a.letra}), ainda sem commit:\n${this.diff().map((l) => `${l.tipo === 'mais' ? '+' : l.tipo === 'menos' ? '-' : ' '}${l.texto}`).join('\n')}`, '±'),
+    });
+  }
+
 }

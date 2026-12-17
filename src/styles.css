@@ -57,7 +57,7 @@ sd-raiz > .seedy {
   padding: 14px;
 }
 /* Só mostram janelas flutuantes: não podem ocupar lugar (nem espaçamento) na coluna. */
-sd-raiz > .seedy > sd-menu-lider, sd-raiz > .seedy > sd-vim-ajuda, sd-raiz > .seedy > sd-menu-arvore, sd-raiz > .seedy > sd-novo-arquivo, sd-raiz > .seedy > sd-completar-pergunta, sd-raiz > .seedy > sd-recentes { display: contents; }
+sd-raiz > .seedy > sd-menu-lider, sd-raiz > .seedy > sd-vim-ajuda, sd-raiz > .seedy > sd-menu-arvore, sd-raiz > .seedy > sd-novo-arquivo, sd-raiz > .seedy > sd-completar-pergunta, sd-raiz > .seedy > sd-recentes, sd-raiz > .seedy > sd-trocar-projeto, sd-raiz > .seedy > sd-menu { display: contents; }
 
 .area-principal { position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; }
 .regiao-principal { position: relative; flex: 1; min-height: 0; display: flex; }
@@ -1901,6 +1901,9 @@ body.arrastando-painel, body.arrastando-painel * { cursor: grabbing !important; 
   border: var(--espessura-borda) solid var(--borda); border-radius: var(--raio-pequeno);
   background: var(--painel-elevado); box-shadow: 3px 3px 0 var(--sombra);
 }
+/* O menu do botão direito vale por cima de qualquer janela. */
+.menu-gutter.menu-contexto { z-index: 95; max-height: calc(100vh - 16px); overflow-y: auto; }
+.menu-contexto .menu-gutter-item { width: 100%; }
 .menu-gutter-titulo { padding: 4px 8px 6px; font-size: 11px; letter-spacing: 0.1em; }
 .menu-gutter-item {
   display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; padding: 0 8px; border: 0; border-radius: 6px;
@@ -2381,7 +2384,7 @@ sd-inicio { flex: 1; min-width: 0; min-height: 0; display: flex; }
 
 /* ---------- Arquivos recentes (mockup 44) ---------- */
 
-.painel.recentes { position: fixed; z-index: 60; left: 50%; top: 18vh; transform: translateX(-50%); width: min(640px, 92vw); display: flex; flex-direction: column; }
+.painel.recentes { position: fixed; z-index: 81; left: 50%; top: 18vh; transform: translateX(-50%); width: min(640px, 92vw); display: flex; flex-direction: column; }
 .recentes-filtro { margin: 14px 14px 8px; }
 .recentes-lista { max-height: 46vh; overflow: auto; padding: 0 14px 8px; }
 .recentes-item { display: flex; align-items: center; gap: 12px; min-height: 30px; padding: 0 12px; border-radius: var(--raio-pequeno); cursor: pointer; white-space: nowrap; }
@@ -2396,6 +2399,25 @@ sd-inicio { flex: 1; min-width: 0; min-height: 0; display: flex; }
 .recentes-item[data-git="ignorado"] .nome { opacity: 0.45; }
 .recentes-vazio { padding: 8px 12px; }
 .painel.recentes .completar-acoes { gap: 16px; font-size: 11px; flex-wrap: wrap; }
+
+/* Trocar de projeto (mockup 51). */
+.painel.trocar { position: fixed; z-index: 81; left: 50%; top: 11vh; transform: translateX(-50%); width: min(840px, 94vw); display: flex; flex-direction: column; }
+.trocar-lista { max-height: 56vh; overflow: auto; padding: 0 14px 8px; }
+.trocar-grupo { padding: 8px 12px 4px; }
+.trocar-item { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 12px; border-radius: var(--raio-pequeno); cursor: pointer; white-space: nowrap; }
+.trocar-item.sel, .trocar-item:hover { background: var(--selecao); }
+.trocar-item.sel { box-shadow: inset 3px 0 0 var(--destaque); }
+.trocar-item .inicio-sigla { width: 30px; height: 30px; flex-shrink: 0; font-size: 10.5px; }
+.trocar-nome { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.trocar-nome > * { overflow: hidden; text-overflow: ellipsis; }
+.trocar-nome small { font-size: 10.5px; }
+.trocar-info { width: 280px; flex-shrink: 0; font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
+.trocar-terminais { color: var(--sucesso); }
+.trocar-sujo { color: var(--aviso); }
+.trocar-branch { width: 90px; flex-shrink: 0; font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.trocar-fim { width: 70px; flex-shrink: 0; font-size: 10.5px; text-align: center; }
+.painel.trocar .trocar-acoes { gap: 16px; padding: 12px 20px; font-size: 11px; flex-wrap: wrap; }
+.trocar-acoes .espaco { flex: 1; }
 
 /* ---------- Problemas (mockup 45) ---------- */
 

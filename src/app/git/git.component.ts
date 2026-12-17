@@ -1,3 +1,5 @@
+import { anexoDeTexto, MenuService } from '../menu/menu.service';
+import { HistoricoService } from '../historico/historico.service';
 import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { Branches, Commit, DetalheDoCommit, GitService, LetraGit } from './git.service';
 import { GithubService } from './github.service';
@@ -50,7 +52,7 @@ const LIMITE_DO_DIFF = 400;
                      [class.selecionado]="i === selBranch() && foco() === 'branches'"
                      [class.atual]="item.tipo === 'local' && item.atual"
                      [class.recuado]="item.tipo === 'remota'"
-                     (click)="selBranch.set(i); foco.set('branches')" (dblclick)="ativarBranch(item)">
+                     (click)="selBranch.set(i); foco.set('branches')" (dblclick)="ativarBranch(item)" (contextmenu)="menuDoBranch($event, item, i)">
                   @switch (item.tipo) {
                     @case ('local') {
                       <span class="git-bolinha">{{ item.atual ? '●' : '' }}</span>
@@ -118,7 +120,7 @@ const LIMITE_DO_DIFF = 400;
         <div #listaLog class="git-commits" role="listbox" aria-label="Commits">
           @for (c of visiveis(); track c.commit.hash; let i = $index) {
             <div class="git-commit" role="option" [id]="'git-commit-' + i" [class.selecionado]="i === selecionado()"
-                 [attr.aria-selected]="i === selecionado()" (click)="selecionado.set(i); foco.set('log')" (dblclick)="diffCompleto()">
+                 [attr.aria-selected]="i === selecionado()" (click)="selecionado.set(i); foco.set('log')" (dblclick)="diffCompleto()" (contextmenu)="menuDoCommit($event, i)">
               <svg class="git-grafo" [attr.width]="larguraDoGrafo()" [attr.height]="altura" aria-hidden="true">
                 @if (c.linha; as l) {
                   @for (x of l.cima; track $index) { <path [attr.d]="caminho(x.de, x.para, 0)" [style.stroke]="cor(x.cor)" /> }
@@ -175,7 +177,7 @@ const LIMITE_DO_DIFF = 400;
               <span class="git-mais">+{{ total(d, 'mais') }}</span> <span class="git-menos">−{{ total(d, 'menos') }}</span>
             </div>
             @for (a of d.arquivos; track a.relativo; let i = $index) {
-              <div class="git-arquivo" [class.selecionado]="i === arquivoSel()" (click)="arquivoSel.set(i)" (dblclick)="diffCompleto()">
+              <div class="git-arquivo" [class.selecionado]="i === arquivoSel()" (click)="arquivoSel.set(i)" (dblclick)="diffCompleto()" (contextmenu)="menuDoArquivo($event, i)">
                 <span class="git-letra" [attr.data-letra]="a.letra">{{ a.letra }}</span>
                 <span class="git-nome" [title]="a.relativo">{{ nomeDe(a.relativo) }}</span>
                 <span class="espaco"></span>
@@ -203,6 +205,8 @@ const LIMITE_DO_DIFF = 400;
   `,
 })
 export class GitComponent {
+  private readonly menus = inject(MenuService);
+  private readonly historico = inject(HistoricoService);
   protected readonly git = inject(GitService);
   protected readonly github = inject(GithubService);
   private readonly prateleira = inject(PrateleiraService);
@@ -642,7 +646,7 @@ export class GitComponent {
   protected async novaBranch(ponto?: string): Promise<void> {
     const nome = await this.escolha.perguntar('NOVA BRANCH', {
       placeholder: 'feature/nome-da-branch',
-      dica: ponto ? `a partir de ${ponto.slice(0, 7)}` : `a partir de ${this.git.estado()?.branch ?? 'HEAD'}`,
+      dica: ponto ? `a partir de ${ponto.length === 40 ? ponto.slice(0, 7) : ponto}` : `a partir de ${this.git.estado()?.branch ?? 'HEAD'}`,
     });
     if (nome) await this.git.criarBranch(nome.replace(/\s+/g, '-'), ponto);
   }
@@ -734,6 +738,129 @@ export class GitComponent {
     ]);
     return r === true;
   }
+
+  // ---------- botão direito ----------
+  private copiarItem(rotulo: string, texto: string, tecla = 'y') {
+    return { rotulo, marca: '⧉', tecla, fazer: () => void this.menus.copiar(texto, `copiado: ${texto.split('\n')[0].slice(0, 60)}`) };
+  }
+
+  protected menuDoBranch(e: MouseEvent, item: ItemDeBranch, i: number): void {
+    if (item.tipo === 'titulo') return;
+    this.selBranch.set(i);
+    this.focar('branches');
+    const atual = this.git.estado()?.branch ?? 'HEAD';
+    const ia = (rotulo: string, texto: string) => () => anexoDeTexto(rotulo, texto, '⎇');
+    switch (item.tipo) {
+      case 'local':
+        return this.menus.abrir(e, {
+          titulo: item.nome,
+          itens: [
+            { rotulo: 'Fazer checkout', marca: '✓', tecla: '⏎', desligado: item.atual, fazer: () => void this.ativarBranch(item) },
+            { rotulo: `Merge em ${atual}`, marca: '⇢', tecla: 'm', desligado: item.atual, fazer: () => void this.mergeDe(item) },
+            { rotulo: 'Nova branch a partir daqui', marca: '＋', tecla: 'n', fazer: () => void this.novaBranch(item.nome) },
+            this.copiarItem('Copiar nome', item.nome),
+            { rotulo: 'Apagar a branch', marca: '✕', tecla: 'd', separar: true, perigo: true, desligado: item.atual, fazer: () => void this.apagar(item) },
+          ],
+          ia: ia(`branch ${item.nome}`, `branch local ${item.nome}${item.atual ? ' (atual)' : ''} — ${item.aFrente} à frente, ${item.atras} atrás. Para ver os commits: executar_comando "git log ${item.nome} -20".`),
+        });
+      case 'remota': {
+        const nome = `${item.remoto}/${item.nome}`;
+        return this.menus.abrir(e, {
+          titulo: nome,
+          itens: [
+            { rotulo: 'Fazer checkout', marca: '✓', tecla: '⏎', fazer: () => void this.ativarBranch(item) },
+            { rotulo: `Merge em ${atual}`, marca: '⇢', tecla: 'm', fazer: () => void this.mergeDe(item) },
+            { rotulo: 'Nova branch a partir daqui', marca: '＋', tecla: 'n', fazer: () => void this.novaBranch(nome) },
+            this.copiarItem('Copiar nome', nome),
+            { rotulo: 'Buscar do remoto (fetch)', marca: '↓', tecla: 'f', separar: true, fazer: () => void this.git.fetch() },
+          ],
+          ia: ia(`branch ${nome}`, `branch remota ${nome} (branch atual: ${atual}). Para ver os commits: executar_comando "git log ${nome} -20".`),
+        });
+      }
+      case 'remoto':
+        return this.menus.abrir(e, {
+          titulo: item.nome,
+          itens: [
+            { rotulo: item.aberto ? 'Fechar' : 'Abrir', marca: item.aberto ? '▸' : '▾', tecla: '⏎', fazer: () => void this.ativarBranch(item) },
+            { rotulo: 'Buscar do remoto (fetch)', marca: '↓', tecla: 'f', fazer: () => void this.git.fetch() },
+            this.copiarItem('Copiar nome', item.nome),
+          ],
+          ia: ia(`remoto ${item.nome}`, `remoto git ${item.nome}, branches: ${(this.branches()?.remotas.get(item.nome) ?? []).join(', ')}`),
+        });
+      case 'tag':
+        return this.menus.abrir(e, {
+          titulo: item.nome,
+          itens: [
+            { rotulo: 'Fazer checkout', marca: '✓', tecla: '⏎', fazer: () => void this.ativarBranch(item) },
+            { rotulo: 'Nova branch a partir daqui', marca: '＋', tecla: 'n', fazer: () => void this.novaBranch(item.nome) },
+            this.copiarItem('Copiar nome', item.nome),
+          ],
+          ia: ia(`tag ${item.nome}`, `tag git ${item.nome}. Para ver: executar_comando "git show ${item.nome} --stat".`),
+        });
+      case 'stash':
+        return this.menus.abrir(e, {
+          titulo: item.ref,
+          itens: [
+            { rotulo: 'Aplicar e remover (pop)', marca: '⇡', tecla: 'p', fazer: () => void this.git.aplicarStash(item.ref, true) },
+            { rotulo: 'Aplicar e manter', marca: '⇡', tecla: 'm', fazer: () => void this.git.aplicarStash(item.ref, false) },
+            this.copiarItem('Copiar mensagem', item.mensagem),
+            { rotulo: 'Apagar o stash', marca: '✕', tecla: 'd', separar: true, perigo: true, fazer: () => void this.apagar(item) },
+          ],
+          ia: ia(`stash ${item.ref}`, `stash ${item.ref}: ${item.mensagem}. Para ver: executar_comando "git stash show -p ${item.ref}".`),
+        });
+      case 'prateleira':
+        return this.menus.abrir(e, {
+          titulo: item.nome,
+          itens: [
+            { rotulo: 'Devolver…', marca: '⇡', tecla: '⏎', fazer: () => void this.devolverDaPrateleira(item) },
+            { rotulo: 'Renomear', marca: '✎', tecla: 'r', fazer: () => void this.renomearPrateleira(item) },
+            { rotulo: 'Apagar', marca: '✕', tecla: 'd', separar: true, perigo: true, fazer: () => void this.apagar(item) },
+          ],
+          ia: ia(`prateleira ${item.nome}`, `mudanças guardadas na prateleira "${item.nome}" (${item.arquivos} arquivos): ${this.prateleira.itens().find((p) => p.id === item.id)?.arquivos.map((a) => a.relativo).join(', ') ?? ''}`),
+        });
+    }
+  }
+
+  protected menuDoCommit(e: MouseEvent, i: number): void {
+    this.selecionado.set(i);
+    this.focar('log');
+    const c = this.commitSelecionado();
+    if (!c) return;
+    const curto = c.hash.slice(0, 7);
+    this.menus.abrir(e, {
+      titulo: curto,
+      itens: [
+        { rotulo: 'Ver o diff', marca: '±', tecla: '⏎', fazer: () => void this.diffCompleto() },
+        { rotulo: 'Fazer checkout', marca: '✓', tecla: 'c', fazer: () => void this.checkoutDoCommit() },
+        { rotulo: 'Cherry-pick', marca: '⇢', tecla: 'p', fazer: () => void this.cherryPick() },
+        { rotulo: 'Reverter', marca: '↺', tecla: 'r', fazer: () => void this.reverter() },
+        { rotulo: 'Nova branch aqui', marca: '＋', tecla: 'b', fazer: () => void this.novaBranch(c.hash) },
+        { ...this.copiarItem('Copiar hash', c.hash), separar: true },
+        this.copiarItem('Copiar mensagem', c.assunto, 'm'),
+      ],
+      ia: () => anexoDeTexto(`commit ${curto} · ${c.assunto.slice(0, 40)}`, `commit ${c.hash} de ${c.autor} em ${dataCurta(c.data)}\n${c.assunto}\nPara ver o diff: executar_comando "git show ${curto}".`, '●'),
+    });
+  }
+
+  protected menuDoArquivo(e: MouseEvent, i: number): void {
+    this.arquivoSel.set(i);
+    this.focar('commit');
+    const d = this.detalhe();
+    const a = d?.arquivos[i];
+    if (!d || !a) return;
+    const caminho = this.git.absoluto(a.relativo);
+    this.menus.abrir(e, {
+      titulo: this.nomeDe(a.relativo),
+      itens: [
+        { rotulo: 'Ver o diff', marca: '±', tecla: '⏎', fazer: () => void this.diffCompleto() },
+        { rotulo: 'Abrir o arquivo', marca: '↗', tecla: 'a', desligado: a.letra === 'D', fazer: () => { this.layout.tela.set('editor'); void this.editor.abrir(caminho); } },
+        { rotulo: 'Histórico no Git', marca: '⎇', tecla: 'g', fazer: () => this.historico.abrirNoGit(caminho) },
+        this.copiarItem('Copiar caminho', a.relativo, 'p'),
+      ],
+      ia: () => anexoDeTexto(`${this.nomeDe(a.relativo)} @ ${d.hash.slice(0, 7)}`, `${a.relativo} no commit ${d.hash} (${this.titulo(d.mensagem)}):\n${this.diff().map((l) => `${l.tipo === 'mais' ? '+' : l.tipo === 'menos' ? '-' : ' '}${l.texto}`).join('\n')}`, '±'),
+    });
+  }
+
 }
 
 /** Letra de status → classe de cor (usada também pela árvore e pelo commit). */

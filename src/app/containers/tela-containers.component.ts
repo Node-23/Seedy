@@ -1,3 +1,5 @@
+import { MenuService } from '../menu/menu.service';
+import { menuDoContainer } from './menu-container';
 import { AnexosService } from '../ia/anexos.service';
 import { ContainerDocker } from '../nucleo/ponte';
 import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
@@ -162,12 +164,12 @@ const NIVEL = { erro: 'ERROR', aviso: 'WARN ', info: 'INFO ', debug: 'DEBUG' } a
   `,
 })
 export class TelaContainersComponent {
+  private readonly menus = inject(MenuService);
   protected readonly d = inject(DockerService);
   private readonly anexos = inject(AnexosService);
 
   protected menuIa(e: MouseEvent, c: ContainerDocker): void {
-    this.d.escolher(c.nome);
-    this.anexos.abrirMenu(e, () => this.anexos.doContainer(c));
+    menuDoContainer(e, c, this.d, this.menus, this.anexos);
   }
 
   private readonly layout = inject(LayoutService);

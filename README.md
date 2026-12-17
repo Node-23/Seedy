@@ -101,6 +101,8 @@ changed.
 | `Alt+click` | add or remove a cursor (`Esc` goes back to one) |
 | `Alt+Shift+↑` / `Alt+Shift+↓` | move the line |
 | `Alt+Shift+arrows` | move the open popup (or drag it by its title bar) |
+| `Alt+Shift+O` | switch project (open and recent ones) |
+| right click or `Menu` key | context menu of the item, always with "send to the AI" |
 | `Alt+Shift+E` | HTTP requests (saved in `.seedy/requisicoes.http`) |
 | `Ctrl+,` | settings |
 

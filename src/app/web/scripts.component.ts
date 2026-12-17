@@ -1,3 +1,4 @@
+import { anexoDeTexto, MenuService } from '../menu/menu.service';
 import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { ScriptsService, ID_INSTALAR } from './scripts.service';
 import { ExecucaoService } from '../execucao/execucao.service';
@@ -41,7 +42,7 @@ const REF = /((?:[\w@.-]+[\\/])*[\w.-]+\.(?:ts|tsx|js|jsx|mjs|html|scss|css|json
       <div class="scripts-corpo">
         <div #lista class="scripts-lista" tabindex="0" role="listbox" aria-label="Scripts" (keydown)="teclar($event)">
           @for (sc of s.scripts(); track sc.nome; let i = $index) {
-            <div class="script-item" role="option" [class.selecionado]="escolhido() === sc.nome" (click)="escolher(sc.nome)" (dblclick)="s.rodar(sc.nome)">
+            <div class="script-item" role="option" [class.selecionado]="escolhido() === sc.nome" (click)="escolher(sc.nome)" (dblclick)="s.rodar(sc.nome)" (contextmenu)="menuDoScript($event, sc.nome, sc.comando)">
               <span [class]="classeDoPonto(sc.nome)">{{ ponto(sc.nome) }}</span>
               <span class="forte">{{ sc.nome }}</span>
               <span class="suave script-comando">{{ sc.comando }}</span>
@@ -56,7 +57,7 @@ const REF = /((?:[\w@.-]+[\\/])*[\w.-]+\.(?:ts|tsx|js|jsx|mjs|html|scss|css|json
         </div>
         <div #saida class="servidor-log scripts-saida" tabindex="0" role="log" aria-label="Saída do script" (keydown)="teclar($event)">
           @for (l of linhas(); track l.n) {
-            <div class="log-linha" [attr.data-nivel]="l.nivel" [class.seedy]="l.seedy">
+            <div class="log-linha" [attr.data-nivel]="l.nivel" [class.seedy]="l.seedy" (contextmenu)="menuDaSaida($event, l.n)">
               @for (p of partes(l.texto); track $index) {
                 @if (p.arquivo; as a) { <a class="log-frame" (click)="abrir(a)">{{ p.texto }}</a> } @else { <span>{{ p.texto }}</span> }
               }
@@ -70,6 +71,7 @@ const REF = /((?:[\w@.-]+[\\/])*[\w.-]+\.(?:ts|tsx|js|jsx|mjs|html|scss|css|json
   `,
 })
 export class ScriptsComponent {
+  private readonly menus = inject(MenuService);
   protected readonly s = inject(ScriptsService);
   protected readonly exec = inject(ExecucaoService);
   private readonly layout = inject(LayoutService);
@@ -185,4 +187,43 @@ export class ScriptsComponent {
     e.preventDefault();
     e.stopPropagation();
   }
+
+  // ---------- botão direito ----------
+  protected menuDoScript(e: MouseEvent, nome: string, comando: string): void {
+    this.escolher(nome);
+    const ex = this.s.execucoes().get(nome);
+    this.menus.abrir(e, {
+      titulo: nome,
+      itens: [
+        ex?.fase === 'rodando'
+          ? { rotulo: 'Parar', marca: '■', tecla: 'x', fazer: () => void this.s.parar(nome) }
+          : { rotulo: 'Rodar', marca: '▶', tecla: '⏎', fazer: () => void this.s.rodar(nome) },
+        { rotulo: 'Depurar no navegador', marca: '🐞', tecla: 'd', fazer: () => void this.exec.depurarScript(nome) },
+        !!ex?.url && { rotulo: 'Abrir no navegador', marca: '↗', tecla: 'o', fazer: () => void this.s.abrirNoNavegador(nome) },
+        { rotulo: 'Copiar comando', marca: '⧉', tecla: 'y', fazer: () => void this.menus.copiar(comando, 'comando copiado') },
+      ],
+      ia: () => anexoDeTexto(`script ${nome}`, `script "${nome}" do package.json: ${comando}${ex ? `\nestado: ${ex.fase}${ex.codigo === null ? '' : ` (código ${ex.codigo})`}\núltimas linhas:\n${ex.linhas.slice(-30).map((l) => l.texto).join('\n')}` : ''}`, '▶'),
+    });
+  }
+
+  protected menuDaSaida(e: MouseEvent, n: number): void {
+    const linhas = this.linhas();
+    const i = linhas.findIndex((l) => l.n === n);
+    if (i < 0) return;
+    const linha = linhas[i];
+    const nome = this.s.atual()?.nome;
+    const selecao = window.getSelection()?.toString().trim() ?? '';
+    const todas = () => linhas.map((l) => l.texto).join('\n');
+    this.menus.abrir(e, {
+      titulo: 'SAÍDA',
+      itens: [
+        selecao && { rotulo: 'Copiar seleção', marca: '⧉', tecla: 's', fazer: () => void this.menus.copiar(selecao) },
+        { rotulo: 'Copiar linha', marca: '≡', tecla: 'y', fazer: () => void this.menus.copiar(linha.texto, 'linha copiada') },
+        { rotulo: 'Copiar a saída toda', marca: '▤', tecla: 't', fazer: () => void this.menus.copiar(todas(), 'saída copiada') },
+        { rotulo: 'Limpar a saída', marca: '✕', tecla: 'l', separar: true, fazer: () => this.s.limpar(nome) },
+      ],
+      ia: () => anexoDeTexto(`saída: ${(selecao || linha.texto).slice(0, 40)}`, selecao || linhas.slice(i, i + 30).map((l) => l.texto).join('\n'), '▶'),
+    });
+  }
+
 }

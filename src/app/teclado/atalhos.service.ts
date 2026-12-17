@@ -1,4 +1,5 @@
 import { RecentesDeArquivosService } from '../arquivos/recentes-arquivos.service';
+import { ProjetosService } from '../projetos/projetos.service';
 import { HistoricoService } from '../historico/historico.service';
 import { ProblemasService } from '../problemas/problemas.service';
 import { RodarMargemService } from '../editor/rodar-margem.service';
@@ -194,6 +195,7 @@ export class AtalhosService {
   private readonly todo = inject(TodoService);
   private readonly config = inject(ConfigService);
   private readonly recentes = inject(RecentesDeArquivosService);
+  private readonly projetos = inject(ProjetosService);
   private readonly problemas = inject(ProblemasService);
   private readonly margem = inject(RodarMargemService);
   private readonly historico = inject(HistoricoService);
@@ -211,7 +213,7 @@ export class AtalhosService {
     { id: 'simbolos', tecla: 's', rotulo: 'símbolos', disponivel: true, busca: true, executar: () => this.busca.abrir('simbolos') },
     { id: 'arquivos', tecla: 'e', rotulo: 'árvore de arquivos', disponivel: true, executar: () => this.layout.alternar('arquivos') },
     { id: 'terminal', tecla: 't', rotulo: 'terminal', disponivel: true, executar: () => this.layout.alternar('terminal') },
-    { id: 'abrir-projeto', tecla: 'o', rotulo: 'abrir projeto', disponivel: true, executar: () => void this.projeto.escolher() },
+    { id: 'abrir-projeto', tecla: 'o', rotulo: 'trocar de projeto (abertos e recentes)', disponivel: true, executar: () => this.projetos.abrirJanela() },
     { id: 'fechar-projeto', tecla: 'Q', rotulo: 'fechar projeto (tela de início)', disponivel: true, executar: () => this.fecharProjeto() },
     { id: 'novo-projeto', tecla: 'N', rotulo: 'novo projeto', disponivel: true, executar: () => void this.novoProjeto.abrir() },
     { id: 'salvar', tecla: 'w', rotulo: 'salvar', disponivel: true, executar: () => void this.editor.salvar() },
@@ -352,7 +354,7 @@ export class AtalhosService {
     const soCtrl = ctrl && !e.shiftKey && !e.altKey;
     // Dentro de uma busca, Ctrl+P/Ctrl+N navegam; no terminal, Ctrl+P/Ctrl+F são do shell.
     // A janela do Vim só mostra texto: os atalhos diretos continuam valendo com ela aberta.
-    const modalAberto = this.recentes.aberto() || this.arquivos.aberto() || this.completar.perguntando() || !!this.mensagens.aberta() || !!this.loginEndpoints.pedido() || this.busca.aberta() || this.buscaProjeto.aberta() || !!this.escolha.pedido() || this.commit.aberta() || this.githubForm.aberta() || !!this.banco.editando() || !!this.servidor.editando() || this.revisao.aberta() || this.novoProjeto.aberta() || !!this.execucao.editandoOpcoes();
+    const modalAberto = this.projetos.janela() || this.recentes.aberto() || this.arquivos.aberto() || this.completar.perguntando() || !!this.mensagens.aberta() || !!this.loginEndpoints.pedido() || this.busca.aberta() || this.buscaProjeto.aberta() || !!this.escolha.pedido() || this.commit.aberta() || this.githubForm.aberta() || !!this.banco.editando() || !!this.servidor.editando() || this.revisao.aberta() || this.novoProjeto.aberta() || !!this.execucao.editandoOpcoes();
     const janelaAberta = modalAberto || this.vimAjuda.aberta();
     const livre = !janelaAberta && !this.noTerminal(e.target);
 
@@ -476,6 +478,7 @@ export class AtalhosService {
     }
     for (const b of [...this.editor.buffers()]) this.editor.fechar(b.caminho);
     this.layout.tela.set('editor');
+    this.projetos.sair(this.projeto.raiz()!);
     this.projeto.fechar();
   }
 

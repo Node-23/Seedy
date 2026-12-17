@@ -1,3 +1,4 @@
+import { MenuService } from '../menu/menu.service';
 import { AnexosService } from '../ia/anexos.service';
 import { Component, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { TodoService } from './todo.service';
@@ -71,12 +72,25 @@ import { Card, COR, ICONE, Ligacao } from './todo';
   `,
 })
 export class TodoPainelComponent {
+  private readonly menus = inject(MenuService);
   protected readonly t = inject(TodoService);
   private readonly anexos = inject(AnexosService);
 
   protected menuIa(e: MouseEvent, c: Card): void {
     this.t.selecionado.set(c.id);
-    this.anexos.abrirMenu(e, () => this.anexos.doCard(c));
+    this.elLista().nativeElement.focus();
+    this.menus.abrir(e, {
+      titulo: `#${c.id}`,
+      itens: [
+        { rotulo: c.feito ? 'Reabrir' : 'Marcar como feito', marca: '✓', tecla: 'x', fazer: () => void this.t.alternarFeito(c) },
+        !c.feito && { rotulo: 'Editar', marca: '✎', tecla: 'e', fazer: () => this.editar(c) },
+        ...c.ligacoes.slice(0, 5).map((l, i) => ({ rotulo: `Ir para ${l.rotulo}`, marca: this.icone(l), tecla: String(i + 1), fazer: () => void this.t.abrirLigacao(l) })),
+        { rotulo: 'Ligar ao que está em foco', marca: '＋', tecla: 'l', fazer: () => void this.t.ligarEmFoco() },
+        { rotulo: 'Copiar título', marca: '⧉', tecla: 'y', fazer: () => void this.menus.copiar(c.titulo, 'título copiado') },
+        { rotulo: 'Apagar o card', marca: '✕', tecla: 'd', separar: true, perigo: true, fazer: () => void this.t.apagar(c) },
+      ],
+      ia: () => this.anexos.doCard(c),
+    });
   }
 
   private readonly elNovo = viewChild.required<ElementRef<HTMLInputElement>>('novo');

@@ -1,3 +1,4 @@
+import { anexoDeTexto, MenuService } from '../menu/menu.service';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { BancoService } from './banco.service';
 import { EditorService } from '../editor/editor.service';
@@ -51,7 +52,7 @@ const NUMERICO = /^(int|integer|bigint|smallint|tinyint|mediumint|int2|int4|int8
                       @for (v of linha; track $index; let j = $index) {
                         <td [class.numero]="numerica()[j]" [class.nulo]="v === null"
                             [class.celula-atual]="i === sel().linha && j === sel().coluna"
-                            (click)="sel.set({ linha: i, coluna: j })">{{ v === null ? 'null' : v }}</td>
+                            (click)="sel.set({ linha: i, coluna: j })" (contextmenu)="menuDaCelula($event, i, j)">{{ v === null ? 'null' : v }}</td>
                       }
                     </tr>
                   }
@@ -76,6 +77,7 @@ const NUMERICO = /^(int|integer|bigint|smallint|tinyint|mediumint|int2|int4|int8
   `,
 })
 export class ResultadoSqlComponent {
+  private readonly menus = inject(MenuService);
   protected readonly banco = inject(BancoService);
   private readonly editor = inject(EditorService);
   private readonly mensagens = inject(MensagensService);
@@ -151,4 +153,26 @@ export class ResultadoSqlComponent {
       this.mensagens.erro('não consegui copiar');
     }
   }
+
+  // ---------- botão direito ----------
+  protected menuDaCelula(e: MouseEvent, linha: number, coluna: number): void {
+    const r = this.estado()?.resultado;
+    if (!r) return;
+    this.sel.set({ linha, coluna });
+    const tsv = (l: (string | number | boolean | null)[]) => l.map((v) => v ?? '').join('\t');
+    const nomes = r.colunas.map((c) => c.nome);
+    const celula = String(r.linhas[linha]?.[coluna] ?? 'null');
+    this.menus.abrir(e, {
+      titulo: nomes[coluna],
+      itens: [
+        { rotulo: 'Copiar célula', marca: '⧉', tecla: 'y', fazer: () => void this.copiar(celula, 'célula copiada') },
+        { rotulo: 'Copiar linha', marca: '≡', tecla: 'Y', fazer: () => void this.copiar(tsv(r.linhas[linha]), 'linha copiada') },
+        { rotulo: 'Copiar resultado', marca: '▤', tecla: 't', fazer: () => void this.copiar([tsv(nomes), ...r.linhas.map(tsv)].join('\n'), 'resultado copiado') },
+        { rotulo: 'Copiar nome da coluna', marca: '⌘', tecla: 'n', fazer: () => void this.copiar(nomes[coluna], 'nome da coluna copiado') },
+        { rotulo: 'Exportar CSV', marca: '↗', tecla: 'e', separar: true, fazer: () => void this.banco.exportarCsv() },
+      ],
+      ia: () => anexoDeTexto(`linha ${linha + 1} do resultado`, `linha do resultado SQL:\n${nomes.map((n, j) => `  ${n}: ${r.linhas[linha]?.[j] ?? 'null'}`).join('\n')}`, '⛁'),
+    });
+  }
+
 }

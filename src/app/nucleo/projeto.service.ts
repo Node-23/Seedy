@@ -5,6 +5,13 @@ import { RecentesService } from '../inicio/recentes.service';
 
 const CHAVE_ULTIMO = 'seedy.ultimoProjeto';
 
+/** Quem precisa agir quando um projeto dá lugar a outro (guardar abas, parar a aplicação). */
+export interface AoTrocarDeProjeto {
+  /** Antes de sair de `de`; false desiste da troca. */
+  antes(de: string | null): Promise<boolean>;
+  depois(para: string): Promise<void>;
+}
+
 /** O projeto (pasta) aberto no momento. */
 @Injectable({ providedIn: 'root' })
 export class ProjetoService {
@@ -20,6 +27,12 @@ export class ProjetoService {
   readonly pronto = signal(false);
   /** Último lote de mudanças no disco feitas fora do editor (o editor e o jdtls reagem). */
   readonly mudancas = signal<Mudancas | null>(null);
+
+  private troca: AoTrocarDeProjeto | null = null;
+
+  aoTrocar(troca: AoTrocarDeProjeto): void {
+    this.troca = troca;
+  }
 
   async iniciar(): Promise<void> {
     await ponte.aoAlterarArquivos((m) => this.aoMudarNoDisco(m));
@@ -46,12 +59,15 @@ export class ProjetoService {
       localStorage.removeItem(CHAVE_ULTIMO);
       return;
     }
+    const de = this.raiz();
+    if (de !== pasta && this.troca && !(await this.troca.antes(de))) return;
     this.raiz.set(pasta);
     localStorage.setItem(CHAVE_ULTIMO, pasta);
     void ponte.observarProjeto(pasta).catch((e) => this.mensagens.erro(String(e)));
     await this.atualizarBranch();
     this.versao.update((v) => v + 1);
     void this.recentes.registrar(pasta);
+    if (de !== pasta) await this.troca?.depois(pasta);
   }
 
   /** Volta para a tela de início; o próximo Seedy também abre nela. */

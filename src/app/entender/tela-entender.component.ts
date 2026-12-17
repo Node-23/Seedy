@@ -1,3 +1,4 @@
+import { anexoDeTexto, MenuService } from '../menu/menu.service';
 import { AnexosService } from '../ia/anexos.service';
 import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { EntenderService, AbaEntender, RegraVisivel } from './entender.service';
@@ -101,7 +102,7 @@ type Parte = 'diagrama' | 'metodos';
                         }
                       </svg>
                       @for (b of d.blocos; track b.id) {
-                        <div class="entender-bloco" (contextmenu)="menuIaDoBloco($event, b.id)" [attr.data-id]="b.id" [class.db]="b.estilo === 'db'" [class.ext]="b.estilo === 'ext'" [class.selecionado]="b.id === e.selecionado()" [class.apagado]="apagado(b.id, b.titulo)"
+                        <div class="entender-bloco" (contextmenu)="menuIaDoBloco($event, b)" [attr.data-id]="b.id" [class.db]="b.estilo === 'db'" [class.ext]="b.estilo === 'ext'" [class.selecionado]="b.id === e.selecionado()" [class.apagado]="apagado(b.id, b.titulo)"
                              [style.left.px]="b.x" [style.top.px]="b.y" [style.width.px]="b.largura" [style.height.px]="b.detalhe !== undefined ? b.altura : null" (click)="escolherBloco(b)" (dblclick)="duploClique(b)">
                           <b [class]="corDe(b.tituloCor)">{{ b.titulo }}</b><br /><span [class]="corDe(b.subCor)">{{ b.sub }}</span>
                           @if (b.detalhe) { <br /><span class="suave">{{ b.detalhe }}</span> }
@@ -295,7 +296,7 @@ type Parte = 'diagrama' | 'metodos';
                         }
                       </svg>
                       @for (b of d.blocos; track b.id) {
-                        <div class="entender-bloco" (contextmenu)="menuIaDoBloco($event, b.id)" [attr.data-id]="b.id" [class.db]="b.estilo === 'db'" [class.ext]="b.estilo === 'ext'" [class.erro]="b.estilo === 'erro'" [class.tela-erro]="b.estilo === 'tela-erro'"
+                        <div class="entender-bloco" (contextmenu)="menuIaDoBloco($event, b)" [attr.data-id]="b.id" [class.db]="b.estilo === 'db'" [class.ext]="b.estilo === 'ext'" [class.erro]="b.estilo === 'erro'" [class.tela-erro]="b.estilo === 'tela-erro'"
                              [class.foco]="b.id === d.foco" [class.selecionado]="b.id === e.noSel()"
                              [style.left.px]="b.x" [style.top.px]="b.y" [style.width.px]="b.largura" [attr.title]="b.titulo + '  ' + b.sub" (click)="e.noSel.set(b.id)" (dblclick)="e.abrirNoEditor(b.caminho, b.linha)">
                           <b [class]="corDe(b.tituloCor)">{{ b.titulo }}</b><br /><span [class]="corDe(b.subCor)">{{ b.sub }}</span>
@@ -348,6 +349,7 @@ type Parte = 'diagrama' | 'metodos';
   `,
 })
 export class TelaEntenderComponent {
+  private readonly menus = inject(MenuService);
   protected readonly e = inject(EntenderService);
   private readonly layout = inject(LayoutService);
   private readonly elArea = viewChild<ElementRef<HTMLElement>>('area');
@@ -413,8 +415,15 @@ export class TelaEntenderComponent {
 
   private readonly anexos = inject(AnexosService);
 
-  protected menuIaDoBloco(ev: MouseEvent, id: string): void {
-    this.anexos.abrirMenu(ev, () => this.anexos.doBloco(id));
+  protected menuIaDoBloco(ev: MouseEvent, b: { id: string; titulo: string; sub: string; caminho?: string; linha?: number }): void {
+    this.menus.abrir(ev, {
+      titulo: b.titulo,
+      itens: [
+        !!b.caminho && { rotulo: 'Abrir no código', marca: '⇢', tecla: '⏎', fazer: () => this.e.abrirNoEditor(b.caminho, b.linha) },
+        { rotulo: 'Copiar nome', marca: '⧉', tecla: 'y', fazer: () => void this.menus.copiar(b.titulo, `copiado: ${b.titulo}`) },
+      ],
+      ia: () => this.anexos.doBloco(b.id) ?? anexoDeTexto(b.titulo, `${b.titulo} ${b.sub}${b.caminho ? ` — ${b.caminho}:${b.linha ?? 1}` : ''}`, '▦'),
+    });
   }
 
   protected menuDaRegra(ev: MouseEvent, r: RegraVisivel): void {
