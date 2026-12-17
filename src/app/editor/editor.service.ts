@@ -66,6 +66,9 @@ export class EditorService {
   readonly divisao = signal<{ focado: 0 | 1; outro: string | null } | null>(null);
   readonly painelFocado = computed<0 | 1>(() => this.divisao()?.focado ?? 0);
 
+  /** Tira o vim de um editor do modo visual (quem usou a seleção e vai mudar o texto chama). */
+  readonly sairDoVisual = new WeakMap<monaco.editor.IStandaloneCodeEditor, () => void>();
+
   private readonly instancias: (monaco.editor.IStandaloneCodeEditor | null)[] = [null, null];
 
   /** Instância do Monaco do painel focado (registrada pelo EditorComponent). */

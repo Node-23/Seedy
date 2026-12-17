@@ -1,0 +1,76 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Voltar para antes de um pedido — Seedy</title><link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@300;400;500;700&amp;display=swap" rel="stylesheet"><style>
+body{margin:0;background:#19191B}
+.tela{position:relative;width:1440px;height:900px;box-sizing:border-box;padding:14px;display:flex;flex-direction:column;gap:12px;background:#19191B;color:#E9E2D3;font-family:'Martian Mono',ui-monospace,monospace;font-size:13px;overflow:hidden}
+.linha{flex:1;min-height:0;display:flex;gap:12px}
+.janela{position:relative;border:2px solid #0B0B0C;border-radius:14px;background:#2A2A2D;box-shadow:4px 4px 0 #0B0B0C;overflow:hidden;display:flex;flex-direction:column;min-height:0;min-width:0}
+.faixa{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-bottom:2px solid #0B0B0C;flex-shrink:0;font-size:12px;white-space:nowrap}
+.rotulo{font-size:11px;letter-spacing:.14em;color:#A29D93}
+kbd{font-family:inherit;font-size:10.5px;font-weight:400;padding:1px 6px;border-radius:5px;background:#19191B;color:#A29D93;border:1px solid #0B0B0C;white-space:nowrap}
+.btn{height:32px;padding:0 12px;border-radius:9px;border:2px solid #0B0B0C;background:#2A2A2D;color:#E9E2D3;font-size:11.5px;display:inline-flex;align-items:center;gap:8px;box-shadow:3px 3px 0 #0B0B0C;white-space:nowrap}
+.btn.p{background:#9CD7BA;color:#16171C;font-weight:700}.btn.p kbd{background:transparent;color:#16171C;border-color:#16171C}
+.suave{color:#A29D93}.dest{color:#9CD7BA}.ok{color:#B7D39C}.aviso{color:#E8C979}.erro{color:#EE8C84}.rosa{color:#E3A9CC}
+.esp{flex:1}
+.chat{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:14px;overflow:hidden;font-size:12px;line-height:19px}
+.eu{align-self:flex-end;max-width:84%;background:#9CD7BA;color:#16171C;border-radius:10px;padding:8px 12px}
+.ponto{align-self:flex-end;display:flex;align-items:center;gap:8px;margin-top:-6px;font-size:10.5px;color:#A29D93;white-space:nowrap}
+.ponto.sel{color:#9CD7BA}
+.cx{border:2px solid #0B0B0C;border-radius:10px;background:#222225;padding:8px 12px;font-size:11.5px;line-height:21px}
+.ps{display:flex;gap:10px;white-space:nowrap}.ps b{width:150px;font-weight:500;color:#9CD7BA}
+.campo{margin:12px;height:42px;border:2px solid #0B0B0C;border-radius:10px;background:#19191B;display:flex;align-items:center;gap:8px;padding:0 5px 0 14px;font-size:12px;color:#A29D93;flex-shrink:0}
+.campo.foco{border-color:#9CD7BA}
+.env{width:30px;height:30px;border-radius:7px;background:#9CD7BA;color:#16171C;display:flex;align-items:center;justify-content:center;font-weight:700}
+.popup{position:absolute;border:2px solid #0B0B0C;border-radius:14px;background:#2A2A2D;box-shadow:6px 6px 0 #0B0B0C;display:flex;flex-direction:column;overflow:hidden;z-index:5}
+.item{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 14px;font-size:12px;white-space:nowrap}
+.item.sel{background:#333337;box-shadow:inset 3px 0 0 #9CD7BA}
+.nome{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pe{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:2px solid #0B0B0C;flex-shrink:0;font-size:11px;white-space:nowrap}
+.cod{font-size:12px;line-height:21px;padding:10px 0;flex:1;overflow:hidden}
+.l{display:flex;white-space:pre;height:21px}.l i{font-style:normal;width:46px;text-align:right;color:#A29D93;padding-right:16px;flex-shrink:0}
+.l.sel{background:#333337}.l.mais{background:#2E3A2B}.l.menos{background:#3A2A2B}
+.aba{height:26px;padding:0 10px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;font-size:11.5px}.aba.on{background:#333337}
+.status{height:30px;border:2px solid #0B0B0C;border-radius:10px;background:#2A2A2D;display:flex;align-items:stretch;font-size:11.5px;overflow:hidden;white-space:nowrap;flex-shrink:0}
+.status span{display:flex;align-items:center;padding:0 12px}.status .m{background:#9CD7BA;color:#16171C;font-weight:700;letter-spacing:.08em}
+.et{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:8px;font-size:12px;line-height:18px}
+.et.sel{background:#333337;box-shadow:inset 3px 0 0 #9CD7BA}
+.et .n{width:20px;height:20px;border-radius:6px;border:1px solid #A29D93;color:#A29D93;display:flex;align-items:center;justify-content:center;font-size:10.5px;flex-shrink:0}
+.et .n.f{background:#B7D39C;border-color:#B7D39C;color:#16171C;font-weight:700}.et .n.a{background:#9CD7BA;border-color:#9CD7BA;color:#16171C;font-weight:700}
+.et small{display:block;font-size:10.5px;color:#A29D93}
+.barra{height:6px;border-radius:3px;background:#19191B;overflow:hidden}.barra div{height:100%;background:#9CD7BA}
+.leg{position:absolute;font-size:10.5px;color:#A29D93}
+</style></head><body><div class="tela">
+<div class="linha">
+ <section class="janela" style="flex:1"><div class="faixa"><span class="aba on">ReservaService.java <span class="suave">×</span></span><span class="aba suave">Reserva.java</span></div><div class="cod">
+<div class="l "><i>18</i><span><span class="rosa">@Service</span></span></div><div class="l "><i>19</i><span><span class="rosa">public class</span> <span class="dest">ReservaService</span> {</span></div><div class="l "><i>20</i><span> </span></div><div class="l "><i>21</i><span>    <span class="rosa">private static final int</span> LIMITE = <span class="aviso">3</span>;</span></div><div class="l "><i>22</i><span>    <span class="rosa">private final</span> ReservaRepository repositorio;</span></div><div class="l "><i>23</i><span> </span></div><div class="l "><i>24</i><span>    <span class="rosa">public</span> Reserva reservar(Long feiraId, String banca) {</span></div><div class="l "><i>25</i><span>        <span class="rosa">if</span> (repositorio.abertas(feiraId) >= LIMITE) {</span></div><div class="l "><i>26</i><span>            <span class="rosa">throw new</span> FeiraLotadaException(feiraId);</span></div><div class="l "><i>27</i><span>        }</span></div><div class="l "><i>28</i><span>        <span class="rosa">return</span> repositorio.save(<span class="rosa">new</span> Reserva(feiraId, banca));</span></div><div class="l "><i>29</i><span>    }</span></div><div class="l "><i>30</i><span>}</span></div></div></section>
+ <section class="janela" style="width:500px;flex-shrink:0"><div class="faixa"><span class="dest">✦</span><b class="dest">IA</b><span class="esp"></span><span class="suave">☑ automático</span><kbd>Alt+A</kbd></div>
+  <div class="chat">
+   <div class="eu">cria o limite de bancas por feira</div>
+   <div class="ponto"><span>3 arquivos</span><span class="ok">+42</span><span class="erro">−8</span><span>⟲ voltar</span></div>
+   <div class="cx"><div class="ps"><span class="ok">✓</span><b>codigo.propor</b><span class="suave">ReservaService.java</span></div><div class="ps"><span class="ok">✓</span><b>testes</b><span class="suave">6 de 6 passaram</span></div></div>
+   <div>Pronto: a sétima banca agora recebe erro 409.</div>
+   <div class="eu">agora manda um e-mail quando a feira lotar</div>
+   <div class="ponto sel"><span>5 arquivos</span><span class="ok">+96</span><span class="erro">−3</span><span><b>⟲ voltar</b></span></div>
+   <div class="cx"><div class="ps"><span class="ok">✓</span><b>codigo.propor</b><span class="suave">EmailService.java (novo)</span></div><div class="ps"><span class="ok">✓</span><b>codigo.propor</b><span class="suave">ReservaService.java</span></div><div class="ps"><span class="ok">✓</span><b>compilação</b><span class="suave">nenhum erro novo</span></div></div>
+   <div>Criei o envio por e-mail e chamei depois do save…</div>
+  </div>
+  <div class="campo "><span>peça algo ou cole uma imagem…</span><span class="esp"></span><span class="env">→</span></div>
+ </section>
+</div>
+<div class="status"><span class="m">NORMAL</span><span class="suave">ReservaService.java</span></div>
+<div class="popup" style="left:170px;top:150px;width:700px">
+ <div class="faixa"><span class="rotulo">VOLTAR PARA ANTES DE UM PEDIDO</span><span class="esp"></span><kbd>Alt+Z</kbd></div>
+ <div style="padding:6px 0">
+  <div class="item sel"><span class="suave">14:32</span><b class="nome">agora manda um e-mail quando a feira lotar</b><span class="esp"></span><span class="suave">5 arq.</span><span class="ok">+96</span><span class="erro">−3</span></div>
+  <div class="item"><span class="suave">14:20</span><span class="nome">cria o limite de bancas por feira</span><span class="esp"></span><span class="suave">3 arq.</span><span class="ok">+42</span><span class="erro">−8</span></div>
+  <div class="item"><span class="suave">14:11</span><span class="nome">renomeia Barraca para Banca no projeto todo</span><span class="esp"></span><span class="suave">11 arq.</span><span class="ok">+57</span><span class="erro">−57</span></div>
+ </div>
+ <div style="border-top:2px solid #0B0B0C;padding:12px 14px;font-size:11.5px;line-height:22px">
+  <div class="rotulo" style="margin-bottom:4px">O QUE VOLTA</div>
+  <div style="display:flex;gap:10px"><span class="erro">apaga</span><span>src/…/email/EmailService.java</span></div>
+  <div style="display:flex;gap:10px"><span class="dest">volta</span><span>src/…/reserva/ReservaService.java</span></div>
+  <div style="display:flex;gap:10px"><span class="dest">volta</span><span>src/main/resources/application.yml</span></div>
+  <div style="display:flex;gap:10px"><span class="dest">volta</span><span>pom.xml</span><span class="aviso">⚠ você também editou depois: o seu trecho sai junto</span></div>
+  <div style="display:flex;gap:10px"><span class="dest">volta</span><span>src/test/…/ReservaServiceTest.java</span></div>
+  <div class="suave" style="margin-top:6px">Não volta: comandos rodados, banco de dados, commits e containers.</div>
+ </div>
+ <div class="pe"><span class="btn p">⟲ código e conversa <kbd>⏎</kbd></span><span class="btn">só o código <kbd>c</kbd></span><span class="btn">ver o diff <kbd>d</kbd></span><span class="esp"></span><span class="suave"><kbd>esc</kbd> cancelar</span></div>
+</div></div></body></html>

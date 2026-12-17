@@ -1,4 +1,6 @@
 import { RecentesDeArquivosService } from '../arquivos/recentes-arquivos.service';
+import { NoCodigoService } from '../ia/no-codigo.service';
+import { PontosService } from '../ia/pontos.service';
 import { ProjetosService } from '../projetos/projetos.service';
 import { HistoricoService } from '../historico/historico.service';
 import { ProblemasService } from '../problemas/problemas.service';
@@ -81,6 +83,8 @@ export const ACORDES_PADRAO: Record<string, string> = {
   ia: 'alt+a',
   'ia-automatico': 'alt+shift+y',
   'revisar-ia': 'alt+y',
+  'ia-no-codigo': 'alt+i',
+  'ia-voltar': 'alt+z',
   layout: 'alt+shift+l',
   notificacoes: 'alt+shift+h',
   completar: 'alt+shift+c',
@@ -196,6 +200,8 @@ export class AtalhosService {
   private readonly config = inject(ConfigService);
   private readonly recentes = inject(RecentesDeArquivosService);
   private readonly projetos = inject(ProjetosService);
+  private readonly noCodigo = inject(NoCodigoService);
+  private readonly pontos = inject(PontosService);
   private readonly problemas = inject(ProblemasService);
   private readonly margem = inject(RodarMargemService);
   private readonly historico = inject(HistoricoService);
@@ -248,6 +254,8 @@ export class AtalhosService {
     { id: 'ia', tecla: 'a', rotulo: 'IA (painel; no merge, o chat do conflito)', disponivel: true, executar: () => this.alternarIA() },
     { id: 'ia-automatico', tecla: 'Y', rotulo: 'IA: modo automático (sem confirmar) liga/desliga', disponivel: true, executar: () => void this.automatico.alternar() },
     { id: 'revisar-ia', tecla: 'y', rotulo: 'revisar alterações da IA', disponivel: true, executar: () => this.revisao.aberta.set(true) },
+    { id: 'ia-no-codigo', tecla: '>', rotulo: 'IA: editar a seleção (ou a linha) no próprio código', disponivel: true, executar: () => this.noCodigo.abrir() },
+    { id: 'ia-voltar', tecla: '<', rotulo: 'IA: voltar para antes de um pedido', disponivel: true, executar: () => this.pontos.abrirJanela() },
     { id: 'layout', tecla: 'L', rotulo: 'layout: mover painel, disposições', disponivel: true, executar: () => void this.menuLayout() },
     { id: 'config', tecla: ',', rotulo: 'configurações (atalhos, IA, editor)', disponivel: true, executar: () => this.abrirConfig() },
     { id: 'novo-arquivo', tecla: 'F', rotulo: 'novo arquivo (na pasta selecionada na árvore)', disponivel: true, executar: () => this.arquivos.novoPeloTeclado() },
@@ -354,7 +362,7 @@ export class AtalhosService {
     const soCtrl = ctrl && !e.shiftKey && !e.altKey;
     // Dentro de uma busca, Ctrl+P/Ctrl+N navegam; no terminal, Ctrl+P/Ctrl+F são do shell.
     // A janela do Vim só mostra texto: os atalhos diretos continuam valendo com ela aberta.
-    const modalAberto = this.projetos.janela() || this.recentes.aberto() || this.arquivos.aberto() || this.completar.perguntando() || !!this.mensagens.aberta() || !!this.loginEndpoints.pedido() || this.busca.aberta() || this.buscaProjeto.aberta() || !!this.escolha.pedido() || this.commit.aberta() || this.githubForm.aberta() || !!this.banco.editando() || !!this.servidor.editando() || this.revisao.aberta() || this.novoProjeto.aberta() || !!this.execucao.editandoOpcoes();
+    const modalAberto = this.projetos.janela() || this.recentes.aberto() || this.arquivos.aberto() || this.completar.perguntando() || !!this.mensagens.aberta() || !!this.loginEndpoints.pedido() || this.busca.aberta() || this.buscaProjeto.aberta() || !!this.escolha.pedido() || this.commit.aberta() || this.githubForm.aberta() || !!this.banco.editando() || !!this.servidor.editando() || this.revisao.aberta() || this.pontos.janela() !== null || this.novoProjeto.aberta() || !!this.execucao.editandoOpcoes();
     const janelaAberta = modalAberto || this.vimAjuda.aberta();
     const livre = !janelaAberta && !this.noTerminal(e.target);
 
@@ -376,6 +384,11 @@ export class AtalhosService {
     if (acorde === 'ctrl+shift+space') {
       this.engolir(e);
       this.alternarLider();
+      return;
+    }
+    if (acorde === 'alt+a' && this.noCodigo.temFoco()) {
+      this.engolir(e);
+      this.noCodigo.levarAoChat();
       return;
     }
     const direta = acorde ? this.porAcorde.get(acorde) : undefined;

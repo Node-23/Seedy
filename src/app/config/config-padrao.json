@@ -26,6 +26,8 @@
   "ia": {
     "modelo": "claude-opus-5-5",
     "modo": "chave",
-    "automatico": false
+    "automatico": false,
+    "conferir": true,
+    "plano": true
   }
 }

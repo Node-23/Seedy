@@ -131,8 +131,14 @@ o resto entra como módulos internos (mockups 13 e 14):
    regras, Git e GitHub, jdtls e JDK, servidor de aplicação e container → banco. Aprovação do usuário
    nas ações que mexem em algo (o modo automático dispensa; push, apagar, PR e issue perguntam sempre)
 3c. ✅ Mandar itens para o chat (mockup 25): `ctrl+shift+a` e botão direito, chips removíveis;
-   `/historico` lista as aprovações; a conversa é guardada por projeto (`.seedy/conversa.json`);
+   `/historico` lista as aprovações; as conversas são guardadas por projeto (`.seedy/conversas/`);
    memória da IA (`.seedy/memoria.md` e global): ela propõe, o usuário aprova cada nota
+3c. ✅ Desenvolver com a IA (mockups 52 a 55): lê o `CLAUDE.md`/`AGENTS.md` do projeto, confere
+   compilação e testes depois de editar, resume conversas longas, volta para antes de um pedido
+   (`Alt+Z`), mostra um plano para aprovar em pedidos grandes, guarda várias conversas por projeto
+   (`ctrl+h`) e edita no próprio código (`Alt+I`)
+   - Falta: comandos do projeto (`.seedy/comandos/`); testar com a IA de verdade, no modo
+     assinatura e no Linux; mais de uma IA trabalhando ao mesmo tempo
 4. ✅ Chat da IA no merge de conflitos (mockup 10, `Alt+A`): Claude lê o código e o histórico,
    propõe a resolução como prévia no resultado e o usuário aplica ou recusa
 

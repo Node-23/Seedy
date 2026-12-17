@@ -52,6 +52,9 @@ export class RevisaoService {
   /** O painel de IA do Seedy mostra as propostas dele como cartões na conversa. */
   aoProporDaIa: ((id: number) => void) | null = null;
 
+  /** A IA gravou um arquivo: os pontos de volta (Alt+Z) guardam como ele estava. */
+  aoGravar: ((caminho: string, antes: string | null, depois: string) => void) | null = null;
+
   private seq = 0;
   private readonly esperas = new Map<number, Espera>();
   /** Última vez que uma IA (MCP ou painel) agiu: liga a captura de mudanças do disco. */
@@ -105,7 +108,9 @@ export class RevisaoService {
     if (a.estado === 'pendente') {
       try {
         await this.historico.guardar(a.caminho, 'antes da proposta da IA');
+        const antes = await this.conteudoAtual(a.caminho);
         await this.gravar(a.caminho, a.depois);
+        this.aoGravar?.(a.caminho, antes, a.depois);
       } catch (e) {
         this.mensagens.erro(`não consegui gravar ${nomeBase(a.caminho)}: ${e}`);
         return;
@@ -156,6 +161,15 @@ export class RevisaoService {
     });
   }
 
+  /** Devolve um arquivo a um conteúdo anterior; null = ele não existia, e vai para a lixeira. */
+  async restaurar(caminho: string, conteudo: string | null): Promise<void> {
+    if ((await this.conteudoAtual(caminho)) === conteudo) return;
+    await this.historico.guardar(caminho, 'antes de voltar um pedido da IA');
+    if (conteudo !== null) return this.gravar(caminho, conteudo);
+    if (this.editor.bufferDe(caminho)) this.editor.fechar(caminho, true);
+    await ponte.arquivos.apagar(caminho);
+  }
+
   limparResolvidas(): void {
     this.alteracoes.update((l) => l.filter((a) => a.estado === 'pendente' || a.estado === 'aplicada'));
   }
@@ -173,7 +187,7 @@ export class RevisaoService {
   }
 
   /** O que o arquivo tem agora: o buffer (se aberto) ou o disco; null se não existe. */
-  private async conteudoAtual(caminho: string): Promise<string | null> {
+  async conteudoAtual(caminho: string): Promise<string | null> {
     const b = this.editor.bufferDe(caminho);
     if (b) return b.modelo.getValue();
     return ponte.lerArquivo(caminho).catch(() => null);

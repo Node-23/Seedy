@@ -28,6 +28,10 @@ export interface Config {
     modo: 'chave' | 'assinatura';
     /** Sem confirmar edições e comandos da IA. */
     automatico?: boolean;
+    /** false: não confere compilação e testes depois que a IA edita código. */
+    conferir?: boolean;
+    /** false: a IA não mostra um plano para aprovar em pedidos grandes (só com /plano). */
+    plano?: boolean;
     /** Completar enquanto digita. Ausente = ainda não perguntou. Só vale no seedy.json global. */
     completar?: 'desligado' | 'local' | 'api';
     /** false: só sugere quando pedido (Alt+\). */

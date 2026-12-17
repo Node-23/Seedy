@@ -1,0 +1,66 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Editar no próprio código — Seedy</title><link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@300;400;500;700&amp;display=swap" rel="stylesheet"><style>
+body{margin:0;background:#19191B}
+.tela{position:relative;width:1440px;height:900px;box-sizing:border-box;padding:14px;display:flex;flex-direction:column;gap:12px;background:#19191B;color:#E9E2D3;font-family:'Martian Mono',ui-monospace,monospace;font-size:13px;overflow:hidden}
+.linha{flex:1;min-height:0;display:flex;gap:12px}
+.janela{position:relative;border:2px solid #0B0B0C;border-radius:14px;background:#2A2A2D;box-shadow:4px 4px 0 #0B0B0C;overflow:hidden;display:flex;flex-direction:column;min-height:0;min-width:0}
+.faixa{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-bottom:2px solid #0B0B0C;flex-shrink:0;font-size:12px;white-space:nowrap}
+.rotulo{font-size:11px;letter-spacing:.14em;color:#A29D93}
+kbd{font-family:inherit;font-size:10.5px;font-weight:400;padding:1px 6px;border-radius:5px;background:#19191B;color:#A29D93;border:1px solid #0B0B0C;white-space:nowrap}
+.btn{height:32px;padding:0 12px;border-radius:9px;border:2px solid #0B0B0C;background:#2A2A2D;color:#E9E2D3;font-size:11.5px;display:inline-flex;align-items:center;gap:8px;box-shadow:3px 3px 0 #0B0B0C;white-space:nowrap}
+.btn.p{background:#9CD7BA;color:#16171C;font-weight:700}.btn.p kbd{background:transparent;color:#16171C;border-color:#16171C}
+.suave{color:#A29D93}.dest{color:#9CD7BA}.ok{color:#B7D39C}.aviso{color:#E8C979}.erro{color:#EE8C84}.rosa{color:#E3A9CC}
+.esp{flex:1}
+.chat{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:14px;overflow:hidden;font-size:12px;line-height:19px}
+.eu{align-self:flex-end;max-width:84%;background:#9CD7BA;color:#16171C;border-radius:10px;padding:8px 12px}
+.ponto{align-self:flex-end;display:flex;align-items:center;gap:8px;margin-top:-6px;font-size:10.5px;color:#A29D93;white-space:nowrap}
+.ponto.sel{color:#9CD7BA}
+.cx{border:2px solid #0B0B0C;border-radius:10px;background:#222225;padding:8px 12px;font-size:11.5px;line-height:21px}
+.ps{display:flex;gap:10px;white-space:nowrap}.ps b{width:150px;font-weight:500;color:#9CD7BA}
+.campo{margin:12px;height:42px;border:2px solid #0B0B0C;border-radius:10px;background:#19191B;display:flex;align-items:center;gap:8px;padding:0 5px 0 14px;font-size:12px;color:#A29D93;flex-shrink:0}
+.campo.foco{border-color:#9CD7BA}
+.env{width:30px;height:30px;border-radius:7px;background:#9CD7BA;color:#16171C;display:flex;align-items:center;justify-content:center;font-weight:700}
+.popup{position:absolute;border:2px solid #0B0B0C;border-radius:14px;background:#2A2A2D;box-shadow:6px 6px 0 #0B0B0C;display:flex;flex-direction:column;overflow:hidden;z-index:5}
+.item{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 14px;font-size:12px;white-space:nowrap}
+.item.sel{background:#333337;box-shadow:inset 3px 0 0 #9CD7BA}
+.nome{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pe{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:2px solid #0B0B0C;flex-shrink:0;font-size:11px;white-space:nowrap}
+.cod{font-size:12px;line-height:21px;padding:10px 0;flex:1;overflow:hidden}
+.l{display:flex;white-space:pre;height:21px}.l i{font-style:normal;width:46px;text-align:right;color:#A29D93;padding-right:16px;flex-shrink:0}
+.l.sel{background:#333337}.l.mais{background:#2E3A2B}.l.menos{background:#3A2A2B}
+.aba{height:26px;padding:0 10px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;font-size:11.5px}.aba.on{background:#333337}
+.status{height:30px;border:2px solid #0B0B0C;border-radius:10px;background:#2A2A2D;display:flex;align-items:stretch;font-size:11.5px;overflow:hidden;white-space:nowrap;flex-shrink:0}
+.status span{display:flex;align-items:center;padding:0 12px}.status .m{background:#9CD7BA;color:#16171C;font-weight:700;letter-spacing:.08em}
+.et{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:8px;font-size:12px;line-height:18px}
+.et.sel{background:#333337;box-shadow:inset 3px 0 0 #9CD7BA}
+.et .n{width:20px;height:20px;border-radius:6px;border:1px solid #A29D93;color:#A29D93;display:flex;align-items:center;justify-content:center;font-size:10.5px;flex-shrink:0}
+.et .n.f{background:#B7D39C;border-color:#B7D39C;color:#16171C;font-weight:700}.et .n.a{background:#9CD7BA;border-color:#9CD7BA;color:#16171C;font-weight:700}
+.et small{display:block;font-size:10.5px;color:#A29D93}
+.barra{height:6px;border-radius:3px;background:#19191B;overflow:hidden}.barra div{height:100%;background:#9CD7BA}
+.leg{position:absolute;font-size:10.5px;color:#A29D93}
+</style></head><body><div class="tela">
+<div class="linha">
+ <section class="janela" style="flex:1">
+  <div class="faixa"><span class="rotulo">1 · PEDIR</span><span>ReservaService.java</span><span class="esp"></span><span class="suave">seleção: linhas 24 a 29</span></div>
+  <div class="cod">
+  <div class="l "><i>21</i><span>    <span class="rosa">private static final int</span> LIMITE = <span class="aviso">3</span>;</span></div><div class="l "><i>22</i><span>    <span class="rosa">private final</span> ReservaRepository repositorio;</span></div><div class="l "><i>23</i><span> </span></div>
+  <div style="margin:6px 16px 8px 62px;border:2px solid #9CD7BA;border-radius:10px;background:#222225;box-shadow:4px 4px 0 #0B0B0C">
+   <div style="display:flex;align-items:center;gap:10px;height:40px;padding:0 6px 0 12px;font-size:12px"><span class="dest">✦</span><span>recusa banca repetida na mesma feira<span class="dest">▏</span></span><span class="esp"></span><span class="env">→</span></div>
+   <div style="display:flex;gap:12px;padding:0 12px 8px;font-size:10.5px" class="suave"><span><kbd>⏎</kbd> pedir</span><span><kbd>↑</kbd> último pedido</span><span><kbd>alt+a</kbd> levar ao chat</span><span><kbd>esc</kbd> fechar</span></div>
+  </div>
+  <div class="l sel"><i>24</i><span>    <span class="rosa">public</span> Reserva reservar(Long feiraId, String banca) {</span></div><div class="l sel"><i>25</i><span>        <span class="rosa">if</span> (repositorio.abertas(feiraId) >= LIMITE) {</span></div><div class="l sel"><i>26</i><span>            <span class="rosa">throw new</span> FeiraLotadaException(feiraId);</span></div><div class="l sel"><i>27</i><span>        }</span></div><div class="l sel"><i>28</i><span>        <span class="rosa">return</span> repositorio.save(<span class="rosa">new</span> Reserva(…));</span></div><div class="l sel"><i>29</i><span>    }</span></div><div class="l "><i>30</i><span> </span></div><div class="l "><i>31</i><span>    <span class="rosa">public void</span> cancelar(Long id) {</span></div><div class="l "><i>32</i><span>        repositorio.deleteById(id);</span></div><div class="l "><i>33</i><span>    }</span></div><div class="l "><i>34</i><span>}</span></div>
+  </div>
+ </section>
+ <section class="janela" style="flex:1">
+  <div class="faixa"><span class="rotulo">2 · CONFERIR NO LUGAR</span><span>ReservaService.java</span><span class="esp"></span><span class="ok">+4</span><span class="erro">−1</span></div>
+  <div class="cod">
+  <div class="l "><i>21</i><span>    <span class="rosa">private static final int</span> LIMITE = <span class="aviso">3</span>;</span></div><div class="l "><i>22</i><span>    <span class="rosa">private final</span> ReservaRepository repositorio;</span></div><div class="l "><i>23</i><span> </span></div>
+  <div style="margin:6px 16px 8px 62px;border:2px solid #0B0B0C;border-radius:10px;background:#222225;box-shadow:4px 4px 0 #0B0B0C;padding:8px 10px">
+   <div style="display:flex;align-items:center;gap:10px;font-size:11.5px;margin-bottom:8px"><span class="dest">✦</span><span class="suave">recusa banca repetida na mesma feira</span></div>
+   <div style="display:flex;gap:10px"><span class="btn p">✓ aceitar <kbd>⏎</kbd></span><span class="btn">recusar <kbd>esc</kbd></span><span class="btn">ajustar <kbd>r</kbd></span></div>
+  </div>
+  <div class="l "><i>24</i><span>    <span class="rosa">public</span> Reserva reservar(Long feiraId, String banca) {</span></div><div class="l "><i>25</i><span>        <span class="rosa">if</span> (repositorio.abertas(feiraId) >= LIMITE) {</span></div><div class="l "><i>26</i><span>            <span class="rosa">throw new</span> FeiraLotadaException(feiraId);</span></div><div class="l "><i>27</i><span>        }</span></div><div class="l menos"><i>−</i><span>        <span class="rosa">return</span> repositorio.save(<span class="rosa">new</span> Reserva(…));</span></div><div class="l mais"><i>+</i><span>        <span class="rosa">if</span> (repositorio.ocupada(feiraId, banca)) {</span></div><div class="l mais"><i>+</i><span>            <span class="rosa">throw new</span> BancaOcupadaException(banca);</span></div><div class="l mais"><i>+</i><span>        }</span></div><div class="l mais"><i>+</i><span>        <span class="rosa">return</span> repositorio.save(<span class="rosa">new</span> Reserva(…));</span></div><div class="l "><i>32</i><span>    }</span></div><div class="l "><i>33</i><span> </span></div><div class="l "><i>34</i><span>    <span class="rosa">public void</span> cancelar(Long id) {</span></div><div class="l "><i>35</i><span>        repositorio.deleteById(id);</span></div><div class="l "><i>36</i><span>    }</span></div><div class="l "><i>37</i><span>}</span></div>
+  </div>
+  <div class="pe"><span class="suave">precisa mudar outros arquivos? a IA avisa e <kbd>alt+a</kbd> continua no chat</span></div>
+ </section>
+</div>
+<div class="status"><span class="m">NORMAL</span><span class="suave"><b class="dest">Alt+I</b>&nbsp;edita a seleção (ou a linha) com a IA</span></div></div></body></html>

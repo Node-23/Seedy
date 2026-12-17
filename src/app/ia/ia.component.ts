@@ -1,5 +1,5 @@
 import { CAMINHO_DO_LOGO, VIEWBOX_DO_LOGO } from '../marca/logo';
-import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild, viewChildren } from '@angular/core';
 import { IaService } from './ia.service';
 import { RevisaoService } from './revisao.service';
 import { MarkdownComponent } from './markdown.component';
@@ -12,35 +12,44 @@ import { ServidorService } from '../servidor/servidor.service';
 import { BancoService } from '../banco/banco.service';
 import { LayoutService } from '../layout/layout.service';
 import { nomeBase } from '../nucleo/ponte';
+import { ConversasComponent } from './conversas.component';
+import { ConversasService } from './conversas.service';
+import { AndamentoComponent, PlanoComponent } from './plano.component';
+import { PlanoService } from './plano.service';
+import { PontosService } from './pontos.service';
 
 /**
  * Painel de IA (mockup 06, Alt+A): a conversa opera a IDE pelas ferramentas; propostas de
  * edição viram cartões de diff (⏎ aplica, esc recusa). Com o campo vazio, ⏎ aplica a
- * proposta pendente; ctrl+l começa outra conversa.
+ * proposta pendente; ctrl+n começa outra conversa, ctrl+h lista as do projeto e ctrl+l apaga a atual.
  */
 const EXEMPLOS = ['explique este arquivo', 'por que o servidor deu erro?', 'escreva testes para esta classe', 'revise o que mudei antes do commit'];
 
 @Component({
   selector: 'sd-ia',
-  imports: [MarkdownComponent],
+  imports: [MarkdownComponent, ConversasComponent, PlanoComponent, AndamentoComponent],
   template: `
     <section class="painel ia-painel" aria-label="Assistente de IA">
       <div class="painel-faixa">
-        <span class="rotulo destaque-texto">✦ IA</span>
+        <button class="ia-titulo" type="button" title="conversas deste projeto (ctrl+h)" [attr.aria-expanded]="conversas.janela()" (click)="conversas.janela.set(!conversas.janela())">
+          <span class="destaque-texto">✦</span><b>{{ ia.titulo() || 'IA' }}</b><span class="suave">▾</span><kbd>ctrl+h</kbd>
+        </button>
         <span class="espaco"></span>
+        <button class="botao-icone ia-nova" title="nova conversa (ctrl+n)" aria-label="Nova conversa" (click)="nova()">+</button>
         <label class="ia-automatico" [class.ligado]="auto.ligado()" title="Modo automático: a IA aplica edições e roda comandos sem pedir confirmação (Alt+Shift+Y). O que ela muda fica em Alt+Y para revisar.">
           <input type="checkbox" [checked]="auto.ligado()" (change)="auto.definir($any($event.target).checked)" /> automático
         </label>
         <button class="botao-icone ia-mcp" title="copiar o comando que liga o Claude Code (terminal) às ferramentas do Seedy" (click)="mcp.copiarComandoDoClaudeCode()">MCP</button>
-        <kbd>Alt+A</kbd>
       </div>
+      @if (conversas.janela()) { <sd-conversas /> }
+      <sd-ia-andamento />
 
       <div #lista class="ia-conversa" aria-live="polite">
         @for (item of ia.itens(); track $index) {
           @switch (item.tipo) {
             @case ('usuario') {
               <div class="ia-usuario" [class.editando]="ia.editando() === $index">
-                @if (!ia.pensando()) { <button class="ia-editar" type="button" title="editar e reenviar (a conversa volta a este ponto)" aria-label="Editar a mensagem" (click)="editar($index)">✎</button> }
+                @if (!ia.pensando() && !item.resposta) { <button class="ia-editar" type="button" title="editar e reenviar (a conversa volta a este ponto)" aria-label="Editar a mensagem" (click)="editar($index)">✎</button> }
                 {{ item.texto }}
                 @if (item.imagens?.length) {
                   <div class="ia-usuario-imagens">@for (m of item.imagens; track $index) { <img [src]="m" alt="imagem enviada" /> }</div>
@@ -49,7 +58,11 @@ const EXEMPLOS = ['explique este arquivo', 'por que o servidor deu erro?', 'escr
                   <div class="ia-usuario-anexos">@for (a of item.anexos; track $index) { <span>{{ a }}</span> }</div>
                 }
               </div>
+              @if (doPonto(item.ponto); as p) {
+                <button class="ia-ponto" type="button" title="voltar para antes deste pedido (Alt+Z)" [disabled]="ia.pensando()" (click)="pontos.abrirJanela(p.id)"><span>{{ p.arquivos }} {{ p.arquivos === 1 ? 'arquivo' : 'arquivos' }}</span><span class="git-mais">+{{ p.mais }}</span><span class="git-menos">−{{ p.menos }}</span><span>⟲ voltar</span></button>
+              }
             }
+            @case ('plano') { <sd-ia-plano [id]="item.plano" (conversar)="conversarSobreOPlano()" /> }
             @case ('texto') { @if (item.texto) { <div class="ia-texto"><sd-markdown [texto]="item.texto" /></div> } }
             @case ('ferramentas') {
               <div class="ia-ferramentas">
@@ -108,7 +121,7 @@ const EXEMPLOS = ['explique este arquivo', 'por que o servidor deu erro?', 'escr
             <p class="suave ia-inicio-fim">Mudanças de código chegam como diff, para você aplicar ou recusar.</p>
           </div>
         }
-        @if (ia.pensando()) { <div class="ia-pensando destaque-texto">✦ trabalhando…</div> }
+        @if (ia.pensando()) { <div class="ia-pensando destaque-texto">✦ trabalhando… <span class="suave"><kbd>ctrl+.</kbd> para</span></div> }
       </div>
 
       <div class="ia-pe">
@@ -133,11 +146,15 @@ const EXEMPLOS = ['explique este arquivo', 'por que o servidor deu erro?', 'escr
         </div>
         <label class="ia-campo ia-campo-grande" (dragover)="$event.preventDefault()" (drop)="soltar($event)">
           <input #campo type="text" spellcheck="false" aria-label="Mensagem para a IA" (paste)="colar($event)"
-                 [placeholder]="ia.pendente() ? '⏎ aplica · esc recusa · ou escreva…' : 'peça algo ou cole uma imagem…'"
+                 [placeholder]="dica()"
                  [value]="texto()" (input)="texto.set($any($event.target).value)" (keydown)="teclar($event)" />
           <button class="ia-imagem" aria-label="Anexar imagem" title="anexar imagem (ou cole com ctrl+v)" (click)="escolherImagem.click()">🖼</button>
           <input #escolherImagem type="file" hidden multiple accept="image/png,image/jpeg,image/gif,image/webp" (change)="escolhidas($event)" />
-          <button class="ia-enviar" aria-label="Enviar" [disabled]="ia.pensando()" (click)="enviar()">→</button>
+          @if (ia.pensando()) {
+            <button class="ia-enviar" aria-label="Parar a resposta" title="parar a resposta (ctrl+.)" (click)="ia.parar()">■</button>
+          } @else {
+            <button class="ia-enviar" aria-label="Enviar" (click)="enviar()">→</button>
+          }
         </label>
       </div>
     </section>
@@ -149,6 +166,11 @@ export class IaComponent {
   protected readonly mcp = inject(McpService);
   protected readonly auto = inject(AutomaticoService);
   protected readonly anexos = inject(AnexosService);
+  protected readonly conversas = inject(ConversasService);
+  protected readonly pontos = inject(PontosService);
+  private readonly plano = inject(PlanoService);
+  private readonly cartoes = viewChildren(PlanoComponent);
+  private readonly andamento = viewChild(AndamentoComponent);
   private readonly editor = inject(EditorService);
   private readonly servidor = inject(ServidorService);
   private readonly banco = inject(BancoService);
@@ -175,6 +197,13 @@ export class IaComponent {
       const pedido = this.layout.pedidoDeFoco();
       if (pedido?.id === 'ia') untracked(() => queueMicrotask(() => this.campo()?.nativeElement.focus()));
     });
+    // Fechar a lista de conversas devolve o foco ao campo.
+    let aberta = false;
+    effect(() => {
+      const agora = this.conversas.janela();
+      if (aberta && !agora) queueMicrotask(() => this.campo()?.nativeElement.focus());
+      aberta = agora;
+    });
     effect(() => {
       this.ia.itens();
       this.ia.pensando();
@@ -199,6 +228,28 @@ export class IaComponent {
       this.diffs.set(chave, d);
     }
     return d;
+  }
+
+  protected readonly dica = computed(() => {
+    if (this.plano.esperando()) return 'ou peça uma mudança no plano…';
+    if (this.ia.pendente()) return '⏎ aplica · esc recusa · ou escreva…';
+    return this.ia.pensando() ? 'mande algo para mudar o rumo…' : 'peça algo ou cole uma imagem…';
+  });
+
+  /** O que o pedido mudou, sob a mensagem (mockup 52). */
+  protected doPonto(id: number | undefined) {
+    const p = id === undefined ? undefined : this.pontos.pontos().find((x) => x.id === id);
+    return p?.arquivos.length ? { id: p.id, arquivos: p.arquivos.length, ...this.pontos.conta(p.arquivos) } : null;
+  }
+
+  protected conversarSobreOPlano(): void {
+    this.campo()?.nativeElement.focus();
+  }
+
+  protected async nova(): Promise<void> {
+    if (!(await this.ia.novaConversa())) return;
+    this.conversas.janela.set(false);
+    this.campo()?.nativeElement.focus();
   }
 
   protected readonly exemplos = EXEMPLOS;
@@ -235,8 +286,14 @@ export class IaComponent {
       e.stopPropagation();
       return;
     }
+    if (e.key === 'ArrowUp' && !this.texto() && this.plano.esperando()) {
+      this.cartoes().at(-1)?.focar();
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (e.key === 'ArrowUp' && !this.texto() && !this.ia.pensando() && !e.shiftKey) {
-      const ultima = this.ia.itens().map((i, n) => (i.tipo === 'usuario' ? n : -1)).filter((n) => n >= 0).pop();
+      const ultima = this.ia.itens().map((i, n) => (i.tipo === 'usuario' && !i.resposta ? n : -1)).filter((n) => n >= 0).pop();
       if (ultima !== undefined) {
         this.editar(ultima);
         e.preventDefault();
@@ -257,6 +314,14 @@ export class IaComponent {
     } else if (e.key === 'Escape') {
       if (pendente) void this.revisao.recusar(pendente.id);
       else this.editor.focar();
+    } else if ((e.ctrlKey || e.metaKey) && e.key === '.' && this.ia.pensando()) {
+      this.ia.parar();
+    } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyH') {
+      this.conversas.janela.set(true);
+    } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyN') {
+      void this.nova();
+    } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyJ' && this.plano.andamento()) {
+      this.andamento()?.aberto.update((v) => !v);
     } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyL') {
       this.ia.reiniciar();
     } else {
@@ -296,7 +361,12 @@ export class IaComponent {
   protected async enviar(): Promise<void> {
     const t = this.texto();
     if (this.ia.comando(t)) return void this.texto.set('');
-    if ((!t.trim() && !this.anexos.imagens().length) || this.ia.pensando()) return;
+    if (this.ia.pensando()) {
+      if (!t.trim()) return;
+      this.texto.set('');
+      return this.ia.mandarNoMeio(t, this.cartoes().at(-1)?.rascunho());
+    }
+    if (!t.trim() && !this.anexos.imagens().length) return;
     this.texto.set('');
     await this.ia.enviar(t);
     this.campo()?.nativeElement.focus();

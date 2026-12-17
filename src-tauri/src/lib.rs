@@ -107,6 +107,7 @@ pub fn run() {
             env::env_arquivos,
             env::env_ler,
             ia::ia_mensagem,
+            ia::ia_parar,
             ia::ia_claude_estado,
             ia::abrir_link,
             completar::completar_estado,

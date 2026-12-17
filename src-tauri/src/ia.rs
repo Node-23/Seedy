@@ -6,11 +6,12 @@
 //! e cada evento SSE da resposta volta para a interface por um `Channel`.
 
 use crate::tema::pasta_config;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
 use std::process::Stdio;
+use std::sync::Mutex;
 use std::time::Duration;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Emitter};
@@ -73,6 +74,36 @@ pub fn ia_esquecer_chave() -> Result<(), String> {
     }
 }
 
+/// Pedidos em andamento (número → processo do Claude Code) e os que o usuário mandou parar.
+#[derive(Default)]
+struct Pedidos {
+    processos: HashMap<u64, u32>,
+    parados: HashSet<u64>,
+}
+
+static PEDIDOS: Mutex<Option<Pedidos>> = Mutex::new(None);
+
+fn com_pedidos<T>(f: impl FnOnce(&mut Pedidos) -> T) -> T {
+    f(PEDIDOS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Pedidos::default))
+}
+
+fn parado(pedido: Option<u64>) -> bool {
+    pedido.is_some_and(|p| com_pedidos(|l| l.parados.contains(&p)))
+}
+
+/// Interrompe um pedido: o stream da API para de ser lido e o Claude Code (que roda as ferramentas
+/// sozinho) é encerrado com os filhos dele.
+#[tauri::command]
+pub fn ia_parar(pedido: u64) {
+    let pid = com_pedidos(|l| {
+        l.parados.insert(pedido);
+        l.processos.remove(&pedido)
+    });
+    if let Some(pid) = pid {
+        crate::servidor::processo::encerrar_arvore(pid);
+    }
+}
+
 /// Envia um pedido à Messages API com `stream: true` e repassa cada evento (o JSON da
 /// linha `data:`) pelo canal. Termina quando o servidor fecha o stream.
 #[tauri::command]
@@ -80,12 +111,13 @@ pub async fn ia_mensagem(
     mut corpo: serde_json::Value,
     eventos: Channel<String>,
     modo: Option<String>,
+    pedido: Option<u64>,
     mcp: tauri::State<'_, crate::mcp::Mcp>,
     app: AppHandle,
 ) -> Result<(), String> {
     if modo.as_deref() == Some("assinatura") {
         let config_mcp = mcp.arquivo_de_config_do_claude();
-        return tauri::async_runtime::spawn_blocking(move || via_claude(&corpo, &eventos, config_mcp, &app))
+        return tauri::async_runtime::spawn_blocking(move || via_claude(&corpo, &eventos, config_mcp, &app, pedido))
             .await
             .map_err(|e| e.to_string())?;
     }
@@ -114,8 +146,8 @@ pub async fn ia_mensagem(
         for linha in BufReader::new(resposta.into_reader()).lines() {
             let linha = linha.map_err(|e| format!("a conexão caiu no meio da resposta: {e}"))?;
             if let Some(dados) = dados_do_evento(&linha) {
-                if eventos.send(dados.to_string()).is_err() {
-                    break; // a interface fechou o chat
+                if parado(pedido) || eventos.send(dados.to_string()).is_err() {
+                    break; // a interface fechou o chat ou mandou parar
                 }
             }
         }
@@ -413,7 +445,7 @@ fn imagens_do_corpo(corpo: &serde_json::Value) -> Vec<serde_json::Value> {
 
 /// Modo assinatura: roda o `claude -p` (login do próprio Claude Code, sem ferramentas) e repassa
 /// os eventos de stream, que já vêm no formato da Messages API dentro de `stream_event`.
-fn via_claude(corpo: &serde_json::Value, eventos: &Channel<String>, config_mcp: Option<PathBuf>, app: &AppHandle) -> Result<(), String> {
+fn via_claude(corpo: &serde_json::Value, eventos: &Channel<String>, config_mcp: Option<PathBuf>, app: &AppHandle, pedido: Option<u64>) -> Result<(), String> {
     use std::io::Write;
     let mut args: Vec<String> = ["-p", "--output-format", "stream-json", "--include-partial-messages", "--verbose", "--tools", ""]
         .map(String::from)
@@ -422,7 +454,9 @@ fn via_claude(corpo: &serde_json::Value, eventos: &Channel<String>, config_mcp: 
         args.extend(["--model".into(), m.into()]);
     }
     // As ferramentas da IDE (MCP do Seedy), e só elas: nada dos conectores da conta do usuário.
-    if let Some(arquivo) = config_mcp {
+    // `tools: []` é um pedido que só quer texto (editar no código): nem as ferramentas da IDE vão.
+    let sem_ferramentas = corpo["tools"].as_array().is_some_and(|t| t.is_empty());
+    if let Some(arquivo) = config_mcp.filter(|_| !sem_ferramentas) {
         args.extend(["--mcp-config".into(), arquivo.to_string_lossy().into_owned(), "--strict-mcp-config".into(), "--allowedTools".into(), "mcp__seedy".into()]);
     }
     // Com imagens, o `claude -p` só as recebe pela entrada em stream-json (uma mensagem do usuário com os blocos).
@@ -434,6 +468,15 @@ fn via_claude(corpo: &serde_json::Value, eventos: &Channel<String>, config_mcp: 
     c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     crate::web::sem_janela(&mut c);
     let mut filho = c.spawn().map_err(|e| format!("não achei o Claude Code (instale com `npm i -g @anthropic-ai/claude-code` ou veja claude.com/claude-code): {e}"))?;
+    if let Some(p) = pedido {
+        let ja_parado = com_pedidos(|l| {
+            l.processos.insert(p, filho.id());
+            l.parados.contains(&p)
+        });
+        if ja_parado {
+            ia_parar(p);
+        }
+    }
     let mut entrada = filho.stdin.take().ok_or("sem stdin do claude")?;
     let mut prompt = prompt_do_corpo(corpo);
     if !imagens.is_empty() {
@@ -490,6 +533,12 @@ fn via_claude(corpo: &serde_json::Value, eventos: &Channel<String>, config_mcp: 
         }
     }
     let estado = filho.wait().map_err(|e| e.to_string())?;
+    if let Some(p) = pedido {
+        com_pedidos(|l| l.processos.remove(&p));
+    }
+    if parado(pedido) {
+        return Ok(());
+    }
     let erros = leitor_de_erros.join().unwrap_or_default();
     if let Some(f) = falha {
         return Err(format!("o Claude Code recusou: {f}"));

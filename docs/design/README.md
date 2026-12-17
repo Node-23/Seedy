@@ -53,6 +53,10 @@ Referência visual de todas as telas. **Toda tela nova deve seguir estes mockups
 | Requisições HTTP salvas, em qualquer projeto, criadas à mão ou pela IA, com menu no botão direito (`fontes/Requisicoes.dc.html`) | [49-requisicoes.png](49-requisicoes.png) | ✅ |
 | Requisições num projeto sem nenhuma salva (`fontes/RequisicoesVazio.dc.html`) | [50-requisicoes-vazio.png](50-requisicoes-vazio.png) | ✅ |
 | Trocar de projeto: os abertos (abas e terminais guardados) e os recentes (`fontes/Projetos.dc.html`) | [51-projetos.png](51-projetos.png) | ✅ |
+| IA: voltar para antes de um pedido (`Alt+Z`) (`fontes/IaVoltar.dc.html`) | [52-ia-voltar.png](52-ia-voltar.png) | ✅ |
+| IA: plano antes de executar, para aprovar e depois em andamento (`fontes/IaPlano.dc.html`) | [53-ia-plano.png](53-ia-plano.png) | ✅ |
+| IA: várias conversas por projeto (`ctrl+h` no chat) (`fontes/IaConversas.dc.html`) | [54-ia-conversas.png](54-ia-conversas.png) | ✅ |
+| IA: editar no próprio código (`Alt+I`) (`fontes/IaNoCodigo.dc.html`) | [55-ia-no-codigo.png](55-ia-no-codigo.png) | ✅ |
 | Variáveis do `.env` nas opções de execução e a pergunta de qual arquivo usar (`fontes/Env.dc.html`) | [26-env.png](26-env.png) | ✅ |
 | Mandar itens para o chat da IA (chips removíveis, ⌃⇧A e menu do botão direito) (`fontes/IaAnexos.dc.html`) | [25-ia-anexos.png](25-ia-anexos.png) | ✅ |
 

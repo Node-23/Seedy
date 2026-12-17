@@ -66,6 +66,7 @@ import { PerguntaDoCompletarComponent } from './completar/pergunta.component';
 import { MenuArvoreComponent } from './arquivos/menu-arvore.component';
 import { NovoArquivoComponent } from './arquivos/novo-arquivo.component';
 import { RecentesComponent } from './arquivos/recentes.component';
+import { VoltarComponent } from './ia/voltar.component';
 import { TrocarProjetoComponent } from './projetos/trocar-projeto.component';
 import { ProjetosService } from './projetos/projetos.service';
 import { ProblemasComponent } from './problemas/problemas.component';
@@ -90,7 +91,7 @@ import { OpcoesExecucaoComponent } from './execucao/opcoes-execucao.component';
 
 @Component({
   selector: 'sd-raiz',
-  imports: [HistoricoLocalComponent, HistoricoGitComponent, RecentesComponent, TrocarProjetoComponent, ProblemasComponent, MenuRodarComponent, MenuArvoreComponent, NovoArquivoComponent, PerguntaDoCompletarComponent, 
+  imports: [VoltarComponent, HistoricoLocalComponent, HistoricoGitComponent, RecentesComponent, TrocarProjetoComponent, ProblemasComponent, MenuRodarComponent, MenuArvoreComponent, NovoArquivoComponent, PerguntaDoCompletarComponent, 
     NgTemplateOutlet, BarraTopoComponent, BarraStatusComponent, MenuLiderComponent, VimAjudaComponent, ArvoreComponent, EditorComponent, TerminalComponent,
     BuscaComponent, BuscaProjetoComponent, EscolhaComponent, GitComponent, DiffComponent, CommitComponent,
     GithubFormComponent, MergeComponent, ConexoesComponent, ResultadoSqlComponent, PerfilBancoComponent,
@@ -192,6 +193,7 @@ import { OpcoesExecucaoComponent } from './execucao/opcoes-execucao.component';
       <sd-menu-arvore />
       <sd-recentes />
       <sd-trocar-projeto />
+      <sd-voltar />
       <sd-novo-arquivo />
       <sd-completar-pergunta />
       <sd-notificacoes />

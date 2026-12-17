@@ -35,6 +35,7 @@ import { aceitaBreakpoint, DepuradorService } from '../servidor/depurador.servic
 interface ApiVim {
   defineEx(nome: string, prefixo: string, fn: (cm: unknown, params: { argString?: string; bang?: boolean }) => void): void;
   map(lhs: string, rhs: string, contexto?: string): void;
+  handleKey(cm: unknown, tecla: string, origem: string): void;
 }
 
 /** O controlador da caixa de busca do Monaco (Ctrl+F), que a API pública não tipa. */
@@ -259,6 +260,10 @@ export class EditorComponent {
         if (this.focado()) this.editor.modo.set(e.mode);
         // Saiu da inserção (esc): a sugestão vai junto.
         if (e.mode !== 'insert') instancia.trigger('completar', 'editor.action.inlineSuggest.hide', null);
+      });
+      this.editor.sairDoVisual.set(instancia, () => {
+        const estado = (vim as unknown as { state: { vim?: { visualMode?: boolean } } }).state.vim;
+        if (estado?.visualMode) (VimMode as unknown as { Vim: ApiVim }).Vim.handleKey(vim, '<Esc>', 'seedy');
       });
       this.definirComandosEx();
       const cursores = ligarCursoresNoVim(instancia, this.hospedeiro().nativeElement, vim);

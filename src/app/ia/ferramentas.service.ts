@@ -21,6 +21,7 @@ import { escreve, instrucoes } from '../banco/sql';
 import { monaco } from '../editor/monaco';
 import { OrigemDaAlteracao, RevisaoService } from './revisao.service';
 import { AutomaticoService } from './automatico.service';
+import { PlanoService } from './plano.service';
 import { EscolhaService } from '../escolha/escolha.service';
 
 /** Definição de ferramenta no formato da Messages API (o MCP usa `inputSchema`). */
@@ -41,6 +42,22 @@ const objeto = (props: Record<string, unknown>, obrigatorios: string[] = []) => 
 const texto = (description: string) => ({ type: 'string', description });
 
 const FERRAMENTAS_BASE: DefinicaoDeFerramenta[] = [
+  {
+    name: 'propor_plano',
+    rotulo: 'plano.propor',
+    description:
+      'Mostra ao usuário, no chat do Seedy, os passos de um trabalho grande, para ele ajustar e aprovar antes de você mudar qualquer coisa. A resposta traz o plano aprovado (talvez com passos mudados) ou o que ele pediu de diferente. Passos curtos, na ordem, cada um com um resultado que dá para conferir.',
+    input_schema: objeto(
+      { passos: { type: 'array', minItems: 1, items: objeto({ titulo: texto('O que o passo faz, em uma linha'), arquivos: { type: 'array', items: { type: 'string' }, description: 'Nomes dos arquivos que ele cria ou muda' } }, ['titulo']) } },
+      ['passos'],
+    ),
+  },
+  {
+    name: 'plano_passo',
+    rotulo: 'plano.passo',
+    description: 'Marca um passo do plano aprovado: feito (o seguinte começa sozinho), pulado (explique por quê na resposta) ou fazendo. Marque assim que terminar cada um.',
+    input_schema: objeto({ numero: { type: 'integer', minimum: 1 }, estado: { type: 'string', enum: ['feito', 'pulado', 'fazendo'] } }, ['numero', 'estado']),
+  },
   {
     name: 'abrir_arquivo',
     rotulo: 'codigo.abrir',
@@ -301,6 +318,7 @@ export class FerramentasService {
   private readonly automatico = inject(AutomaticoService);
   private readonly injetor = inject(Injector);
   private readonly aprovacoes = inject(AprovacoesService);
+  private readonly plano = inject(PlanoService);
 
   // Estes serviços dependem (direta ou indiretamente) da IA, que usa as ferramentas: pegos só na hora de usar.
   private testesSvc = () => this.injetor.get(TestesService);
@@ -319,6 +337,15 @@ export class FerramentasService {
   async executar(nome: string, entrada: Record<string, unknown>, origem: OrigemDaAlteracao): Promise<string> {
     this.revisao.iaAtiva();
     switch (nome) {
+      case 'propor_plano': {
+        const passos = Array.isArray(entrada['passos']) ? (entrada['passos'] as Record<string, unknown>[]) : [];
+        return this.plano.propor(passos.map((p) => ({ titulo: String(p?.['titulo'] ?? ''), arquivos: Array.isArray(p?.['arquivos']) ? p['arquivos'].map(String) : [] })));
+      }
+      case 'plano_passo': {
+        const estado = String(entrada['estado']);
+        if (estado !== 'feito' && estado !== 'pulado' && estado !== 'fazendo') throw new Error('estado: feito, pulado ou fazendo');
+        return this.plano.marcar(Number(entrada['numero']), estado);
+      }
       case 'abrir_arquivo':
         return this.abrir(this.caminho(entrada), num(entrada['linha']));
       case 'ler_arquivo':
@@ -414,7 +441,10 @@ export class FerramentasService {
 
   relativo(caminho: string): string {
     const raiz = (this.projeto.raiz() ?? '').replace(/\\/g, '/');
-    return caminho.replace(/\\/g, '/').replace(raiz + '/', '');
+    const normal = caminho.replace(/\\/g, '/');
+    // O Monaco devolve a letra da unidade em minúscula (c:/...).
+    const unidade = (c: string) => c.replace(/^[a-z]:/, (l) => l.toUpperCase());
+    return unidade(normal).startsWith(`${unidade(raiz)}/`) ? normal.slice(raiz.length + 1) : normal;
   }
 
   private async abrir(caminho: string, linha: number | null): Promise<string> {

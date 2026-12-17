@@ -462,15 +462,16 @@ export interface AnaliseArquitetura {
 const arquivosSeedyIgnorados = new Set<string>();
 
 /**
- * Só a conversa e a memória da IA (`.seedy/conversa.json` e `.seedy/memoria.md`) ficam de fora do git:
+ * Só as conversas e a memória da IA (`.seedy/conversas/` e `.seedy/memoria.md`) ficam de fora do git:
  * na primeira gravação, o arquivo entra no .gitignore do repositório (se o projeto for um).
  * O resto de `.seedy/` (TODO, regras, bookmarks, seedy.json) continua para o time.
  */
 async function ignorarArquivoSeedy(caminho: string): Promise<void> {
-  const m = /^(.*?)[\\/]\.seedy[\\/](conversa\.json|memoria\.md)$/.exec(caminho);
-  if (!m || arquivosSeedyIgnorados.has(caminho)) return;
-  arquivosSeedyIgnorados.add(caminho);
-  const [, raiz, arquivoSeedy] = m;
+  const m = /^(.*?)[\\/]\.seedy[\\/](conversa\.json|memoria\.md|conversas)(?=$|[\\/])/.exec(caminho);
+  if (!m || arquivosSeedyIgnorados.has(m[0])) return;
+  arquivosSeedyIgnorados.add(m[0]);
+  const raiz = m[1];
+  const arquivoSeedy = m[2] === 'conversas' ? 'conversas/' : m[2];
   try {
     const repo = await ponte.git(raiz, ['rev-parse', '--is-inside-work-tree']);
     if (repo.codigo !== 0) return;
@@ -805,12 +806,14 @@ export const ponte = {
       return listen<{ tipo: string; utilizacao: number | null; reiniciaEm: number | null; estado: string | null }>('ia-limites', (e) => fn(e.payload));
     },
     /** Manda o pedido à Messages API (com stream) e entrega o JSON de cada evento SSE. */
-    async mensagem(corpo: unknown, aoEvento: (dados: string) => void): Promise<void> {
+    async mensagem(corpo: unknown, aoEvento: (dados: string) => void, pedido?: number): Promise<void> {
       if (!noApp()) return exemplo.iaMensagem(corpo, aoEvento);
       const eventos = new Channel<string>();
       eventos.onmessage = aoEvento;
-      await invoke<void>('ia_mensagem', { corpo, eventos, modo: ponte.ia.modo });
+      await invoke<void>('ia_mensagem', { corpo, eventos, modo: ponte.ia.modo, pedido: pedido ?? null });
     },
+    /** Interrompe o pedido feito com este número. */
+    parar: async (pedido: number): Promise<void> => (noApp() ? invoke<void>('ia_parar', { pedido }) : undefined),
   },
 
   /** Servidores de aplicação (Fase 5): WildFly/JBoss e Tomcat. Só no app. */

@@ -157,7 +157,7 @@ Para conhecer o projeto e instalar, comece pelo [README](../README.md).
 - **Editar uma mensagem enviada**: o ✎ no balão (ou `↑` com o campo vazio) traz o texto de volta ao campo; ao reenviar, a conversa volta àquele ponto (o que já mudou nos arquivos continua). `esc` cancela.
 - **Imagem no chat da IA** (`ctrl+v` no campo, o botão 🖼 ou arrastar um arquivo): PNG, JPEG, GIF ou WebP até 5 MB, até
   4 por mensagem. O chip mostra a miniatura; imagens grandes são reduzidas a 1568 px antes de seguir. Vale para a
-  chave da API e para o modo assinatura (Claude Code). A conversa guardada em `.seedy/conversa.json` fica só com as
+  chave da API e para o modo assinatura (Claude Code). A conversa guardada em `.seedy/conversas/` fica só com as
   miniaturas, nunca com a imagem inteira.
 - **Endpoints do Spring** (`Alt+Shift+E` ou o globo na barra de ícones, só em projeto Spring Boot): os
   endpoints lidos do código por controller, com verbo, caminho, parâmetros, corpo (campos e validações),
@@ -224,12 +224,29 @@ Para conhecer o projeto e instalar, comece pelo [README](../README.md).
   regra, bloco da arquitetura, caminho, card do TODO, teste e a falha, conexão de banco, commit
   selecionado, estado do Git ou o trecho do código) e o botão direito faz o mesmo no item clicado.
   Viram chips removíveis no painel da IA e vão junto da próxima mensagem; `ctrl+shift+backspace`
-  limpa. Na tela de testes, `i` manda todas as falhas. A conversa da IA é guardada por projeto em
-  `.seedy/conversa.json` e volta quando você reabre o projeto (`/clear` apaga). A IA também tem **memória**:
+  limpa. Na tela de testes, `i` manda todas as falhas. As conversas da IA são guardadas por projeto em
+  `.seedy/conversas/` e a última volta quando você reabre o projeto. `ctrl+h` no chat lista todas (busca no título
+  e nas mensagens, `F2` renomeia, `del` manda para a lixeira); `ctrl+n` ou `/novo` começa outra sem perder a atual;
+  `/clear` apaga a atual. Só uma trabalha por vez: para trocar, espere ou pare com `ctrl+.`. A IA também tem **memória**:
   notas que ela propõe guardar (você aprova cada uma, sempre) para as próximas conversas, do projeto
   (`.seedy/memoria.md`) e globais (`memoria.md` na pasta de configuração); `/memoria` lista e
-  `/memoria editar` abre o arquivo. O Seedy põe só a conversa e a memória do projeto no .gitignore
+  `/memoria editar` abre o arquivo.
+  O chat segue o `CLAUDE.md` e o `AGENTS.md` do projeto (e o que eles importam com `@arquivo`);
+  `/instrucoes` mostra quais foram lidos. Quando a conversa enche, a IA a troca por um resumo e
+  continua (`/resumir` faz na hora), e `ctrl+.` interrompe a resposta. Depois de editar código, o
+  Seedy **confere sozinho** os erros novos de compilação e os testes unitários das classes alteradas,
+  e devolve para a IA corrigir (até 3 vezes; rodar os testes pede a sua aprovação fora do modo
+  automático). `/conferir` desliga e liga (`ia.conferir` no `seedy.json`). O Seedy põe só as conversas e a memória do projeto no .gitignore
   (o resto de `.seedy/` continua para o time).
+- **Voltar um pedido à IA** (`Alt+Z`, `/voltar` ou "⟲ voltar" sob a mensagem): devolve os arquivos que a IA gravou ao
+  estado de antes do pedido e dos seguintes, com ou sem a conversa. O Seedy avisa quais mudaram depois da IA (isso sai
+  junto); as versões descartadas ficam no histórico local. Comandos rodados, banco, commits e containers não voltam.
+- **Plano da IA**: em pedido grande ela mostra os passos antes de mexer, e só começa quando você aprova (mesmo no modo
+  automático). `j k` andam, `e` edita, `o` cria, `x` tira, `⇧J ⇧K` movem, `⏎` aprova, `r` conversa sobre o plano, `esc`
+  descarta. O andamento fica no alto do chat. `/plano <pedido>` pede um plano na hora; `/plano off` desliga
+  (`ia.plano` no `seedy.json`). Com a IA trabalhando, o campo continua livre: o que você mandar entra no próximo passo.
+- **Editar no próprio código** (`Alt+I`): pede uma mudança na seleção, ou na linha, e mostra o diff ali mesmo. Aceitar
+  deixa a mudança no editor sem gravar; se algo precisar mudar fora do trecho, a IA avisa.
 - **IA no merge**: `Alt+A` abre um chat ao lado das três colunas para conversar
   sobre os conflitos. A IA (Claude) lê o código relacionado e o histórico do arquivo e propõe a
   resolução, que aparece como prévia no resultado: `⏎` aplica, `esc` recusa, `ctrl+r` pede outra.
@@ -282,7 +299,10 @@ Para conhecer o projeto e instalar, comece pelo [README](../README.md).
 | `Alt+Shift+B` | trocar de branch (ou criar uma) |
 | `Alt+Shift+K` | blame no arquivo aberto |
 | `Alt+Shift+M` | resolver conflitos (merge em 3 colunas) |
-| `Alt+A` | painel de IA (no merge: o chat do conflito); no campo, `⏎` envia ou aplica a proposta, `esc` recusa, `ctrl+l` nova conversa |
+| `Alt+A` | painel de IA (no merge: o chat do conflito); no campo, `⏎` envia ou aplica a proposta, `esc` recusa, `ctrl+l` apaga a conversa |
+| `ctrl+h` / `ctrl+n` / `ctrl+j` | no chat: as conversas do projeto · nova conversa · abre e fecha os passos do plano |
+| `Alt+I` | pedir uma mudança à IA na seleção (ou na linha), no próprio código: `⏎` aceita, `esc` recusa, `r` ajusta, `alt+a` leva ao chat |
+| `Alt+Z` | voltar para antes de um pedido à IA: `⏎` código e conversa, `c` só o código, `d` diff |
 | `Alt+Y` | revisar as alterações da IA: `⏎` aceita/mantém, `d` recusa/desfaz, `D` diff completo |
 | `ctrl+shift+a` | mandar para o chat da IA o que está em foco; `ctrl+shift+backspace` limpa os anexos |
 | menu de atalhos, `i` | copiar o comando que liga o Claude Code ao Seedy (MCP) |
