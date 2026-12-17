@@ -1,0 +1,79 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Comandos da IA — Seedy</title><link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@300;400;500;700&amp;display=swap" rel="stylesheet"><style>
+body{margin:0;background:#19191B}
+.tela{position:relative;width:1440px;height:900px;box-sizing:border-box;padding:14px;display:flex;flex-direction:column;gap:12px;background:#19191B;color:#E9E2D3;font-family:'Martian Mono',ui-monospace,monospace;font-size:13px;overflow:hidden}
+.linha{flex:1;min-height:0;display:flex;gap:12px}
+.janela{position:relative;border:2px solid #0B0B0C;border-radius:14px;background:#2A2A2D;box-shadow:4px 4px 0 #0B0B0C;overflow:hidden;display:flex;flex-direction:column;min-height:0;min-width:0}
+.faixa{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-bottom:2px solid #0B0B0C;flex-shrink:0;font-size:12px;white-space:nowrap}
+.rotulo{font-size:11px;letter-spacing:.14em;color:#A29D93}
+kbd{font-family:inherit;font-size:10.5px;font-weight:400;padding:1px 6px;border-radius:5px;background:#19191B;color:#A29D93;border:1px solid #0B0B0C;white-space:nowrap}
+.btn{height:32px;padding:0 12px;border-radius:9px;border:2px solid #0B0B0C;background:#2A2A2D;color:#E9E2D3;font-size:11.5px;display:inline-flex;align-items:center;gap:8px;box-shadow:3px 3px 0 #0B0B0C;white-space:nowrap}
+.btn.p{background:#9CD7BA;color:#16171C;font-weight:700}.btn.p kbd{background:transparent;color:#16171C;border-color:#16171C}
+.suave{color:#A29D93}.dest{color:#9CD7BA}.ok{color:#B7D39C}.aviso{color:#E8C979}.erro{color:#EE8C84}.rosa{color:#E3A9CC}
+.esp{flex:1}
+.chat{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:14px;overflow:hidden;font-size:12px;line-height:19px}
+.eu{align-self:flex-end;max-width:84%;background:#9CD7BA;color:#16171C;border-radius:10px;padding:8px 12px}
+.ponto{align-self:flex-end;display:flex;align-items:center;gap:8px;margin-top:-6px;font-size:10.5px;color:#A29D93;white-space:nowrap}
+.ponto.sel{color:#9CD7BA}
+.cx{border:2px solid #0B0B0C;border-radius:10px;background:#222225;padding:8px 12px;font-size:11.5px;line-height:21px}
+.ps{display:flex;gap:10px;white-space:nowrap}.ps b{width:150px;font-weight:500;color:#9CD7BA}
+.campo{margin:12px;height:42px;border:2px solid #0B0B0C;border-radius:10px;background:#19191B;display:flex;align-items:center;gap:8px;padding:0 5px 0 14px;font-size:12px;color:#A29D93;flex-shrink:0}
+.campo.foco{border-color:#9CD7BA}
+.env{width:30px;height:30px;border-radius:7px;background:#9CD7BA;color:#16171C;display:flex;align-items:center;justify-content:center;font-weight:700}
+.popup{position:absolute;border:2px solid #0B0B0C;border-radius:14px;background:#2A2A2D;box-shadow:6px 6px 0 #0B0B0C;display:flex;flex-direction:column;overflow:hidden;z-index:5}
+.item{display:flex;align-items:center;gap:10px;min-height:38px;padding:0 14px;font-size:12px;white-space:nowrap}
+.item.sel{background:#333337;box-shadow:inset 3px 0 0 #9CD7BA}
+.nome{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pe{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:2px solid #0B0B0C;flex-shrink:0;font-size:11px;white-space:nowrap}
+.cod{font-size:12px;line-height:21px;padding:10px 0;flex:1;overflow:hidden}
+.l{display:flex;white-space:pre;height:21px}.l i{font-style:normal;width:46px;text-align:right;color:#A29D93;padding-right:16px;flex-shrink:0}
+.l.sel{background:#333337}.l.mais{background:#2E3A2B}.l.menos{background:#3A2A2B}
+.aba{height:26px;padding:0 10px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;font-size:11.5px}.aba.on{background:#333337}
+.status{height:30px;border:2px solid #0B0B0C;border-radius:10px;background:#2A2A2D;display:flex;align-items:stretch;font-size:11.5px;overflow:hidden;white-space:nowrap;flex-shrink:0}
+.status span{display:flex;align-items:center;padding:0 12px}.status .m{background:#9CD7BA;color:#16171C;font-weight:700;letter-spacing:.08em}
+.et{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:8px;font-size:12px;line-height:18px}
+.et.sel{background:#333337;box-shadow:inset 3px 0 0 #9CD7BA}
+.et .n{width:20px;height:20px;border-radius:6px;border:1px solid #A29D93;color:#A29D93;display:flex;align-items:center;justify-content:center;font-size:10.5px;flex-shrink:0}
+.et .n.f{background:#B7D39C;border-color:#B7D39C;color:#16171C;font-weight:700}.et .n.a{background:#9CD7BA;border-color:#9CD7BA;color:#16171C;font-weight:700}
+.et small{display:block;font-size:10.5px;color:#A29D93}
+.barra{height:6px;border-radius:3px;background:#19191B;overflow:hidden}.barra div{height:100%;background:#9CD7BA}
+.leg{position:absolute;font-size:10.5px;color:#A29D93}
+</style></head><body><div class="tela">
+<div class="linha">
+ <section class="janela" style="width:520px;flex-shrink:0"><div class="faixa"><span class="dest">✦</span><b class="nome">nova conversa</b><span class="suave">▾</span><kbd>ctrl+h</kbd><span class="esp"></span><span class="rotulo">1 · ESCOLHER</span></div>
+  <div class="chat"></div>
+  <div class="popup" style="left:12px;right:12px;bottom:66px">
+   <div class="rotulo" style="padding:10px 14px 5px">DO PROJETO</div>
+   <div class="item sel" style="min-height:42px"><span style="width:150px;flex-shrink:0"><b class="dest">/endpoint</b> <span class="suave">o quê</span></span><span class="nome " style="flex:1;font-size:11px">cria do controller ao teste</span></div>
+   <div class="item " style="min-height:42px"><span style="width:150px;flex-shrink:0"><b class="dest">/migracao</b> <span class="suave">o quê</span></span><span class="nome suave" style="flex:1;font-size:11px">script do Flyway e a entidade</span></div>
+   <div class="item " style="min-height:42px"><span style="width:150px;flex-shrink:0"><b class="dest">/changelog</b></span><span class="nome suave" style="flex:1;font-size:11px">resume os commits da versão</span><span class="suave" style="font-size:10.5px">claude</span></div>
+   <div class="rotulo" style="padding:10px 14px 5px">MEUS</div>
+   <div class="item " style="min-height:42px"><span style="width:150px;flex-shrink:0"><b class="dest">/traduzir</b></span><span class="nome suave" style="flex:1;font-size:11px">comentários e mensagens em pt-BR</span></div>
+   <div class="rotulo" style="padding:10px 14px 5px">PRONTOS</div>
+   <div class="item " style="min-height:42px"><span style="width:150px;flex-shrink:0"><b class="dest">/revisar</b></span><span class="nome suave" style="flex:1;font-size:11px">o que mudou, antes do commit</span></div>
+   <div class="item " style="min-height:42px"><span style="width:150px;flex-shrink:0"><b class="dest">/testes</b> <span class="suave">classe</span></span><span class="nome suave" style="flex:1;font-size:11px">testes unitários da classe aberta</span></div>
+   <div class="item " style="min-height:42px"><span style="width:150px;flex-shrink:0"><b class="dest">/explicar</b> <span class="suave">classe</span></span><span class="nome suave" style="flex:1;font-size:11px">quem chama, banco e regras</span></div>
+   <div class="rotulo" style="padding:10px 14px 5px">DO CHAT</div>
+   <div class="item " style="min-height:42px"><span style="width:150px;flex-shrink:0"><b class="dest">/plano</b> <span class="suave">pedido</span></span><span class="nome suave" style="flex:1;font-size:11px">mostra os passos antes de mexer</span></div>
+   <div class="item " style="min-height:42px"><span style="width:150px;flex-shrink:0"><b class="dest">/voltar</b></span><span class="nome suave" style="flex:1;font-size:11px">volta para antes de um pedido</span><span class="suave" style="font-size:10.5px">Alt+Z</span></div>
+   <div class="pe" style="gap:14px;margin-top:6px"><span><b class="dest">⏎</b> <span class="suave">usar</span></span><span><b class="dest">ctrl+e</b> <span class="suave">editar</span></span><span><b class="dest">ctrl+n</b> <span class="suave">novo</span></span><span><b class="dest">del</b> <span class="suave">apagar</span></span></div>
+  </div>
+  <div class="campo foco"><span><span style="color:#E9E2D3">/</span><span class="dest">▏</span></span><span class="esp"></span><span class="env">→</span></div>
+ </section>
+ <section class="janela" style="flex:1"><div class="faixa"><span class="dest">✦</span><b class="nome">/endpoint cancelar…</b><span class="suave">▾</span><kbd>ctrl+h</kbd><span class="esp"></span><span class="rotulo">2 · USAR</span></div>
+  <div class="chat">
+   <div class="eu"><b>/endpoint</b> cancelar reserva</div>
+   <div class="ponto"><span>4 arquivos</span><span class="ok">+86</span><span class="erro">−2</span><span>⟲ voltar</span></div>
+   <div class="cx"><div class="ps"><span class="ok">✓</span><b>codigo.propor</b><span class="suave">4 arquivos</span></div><div class="ps"><span class="ok">✓</span><b>http.salvar</b><span class="suave">cancelar reserva</span></div></div>
+   <div>Criei o <b class="dest">DELETE /reservas/{id}</b> com o teste. A requisição está na janela HTTP.</div>
+  </div>
+  <div style="padding:0 14px;font-size:11px" class="suave">/testes <b class="dest">classe</b> · vazio: ReservaService</div>
+  <div class="campo foco"><span><span style="color:#E9E2D3"><b class="dest">/testes</b> </span><span class="dest">▏</span></span><span class="esp"></span><span class="env">→</span></div>
+ </section>
+ <section class="janela" style="width:470px;flex-shrink:0"><div class="faixa"><span>endpoint.md</span><span class="esp"></span><span class="rotulo">3 · EDITAR</span></div>
+  <div class="cod">
+  <div class="l "><i>1</i><span><span class="suave">---</span></span></div><div class="l "><i>2</i><span><span class="dest">descricao: cria do controller ao teste</span></span></div><div class="l "><i>3</i><span><span class="dest">argumento: o quê</span></span></div><div class="l "><i>4</i><span><span class="suave">---</span></span></div><div class="l "><i>5</i><span><span class="">Crie um endpoint para: $ARGUMENTS</span></span></div><div class="l "><i>6</i><span><span class=""></span></span></div><div class="l "><i>7</i><span><span class="">Siga o padrão dos controllers que</span></span></div><div class="l "><i>8</i><span><span class="">já existem: rota, DTO, validação,</span></span></div><div class="l "><i>9</i><span><span class="">erros e camadas.</span></span></div><div class="l "><i>10</i><span><span class=""></span></span></div><div class="l "><i>11</i><span><span class="">1. Controller, serviço e repositório</span></span></div><div class="l "><i>12</i><span><span class="">2. Teste do serviço e do endpoint</span></span></div><div class="l "><i>13</i><span><span class="">3. Salve a requisição na janela HTTP</span></span></div>
+  </div>
+  <div class="pe" style="flex-direction:column;align-items:flex-start;gap:8px"><span class="rotulo">ONDE FICA</span><span><span class="dest">projeto</span> <span class="suave">.seedy/comandos/ · vai para o Git</span></span><span><span class="dest">meus</span> <span class="suave">pasta do Seedy · todos os projetos</span></span><span><span class="dest">claude</span> <span class="suave">.claude/commands/ · só leitura aqui</span></span></div>
+ </section>
+</div>
+<div class="status"><span class="m">NORMAL</span><span class="suave"><b class="dest">/</b>&nbsp;no chat lista os comandos</span></div></div></body></html>

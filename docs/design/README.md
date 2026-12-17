@@ -57,6 +57,7 @@ Referência visual de todas as telas. **Toda tela nova deve seguir estes mockups
 | IA: plano antes de executar, para aprovar e depois em andamento (`fontes/IaPlano.dc.html`) | [53-ia-plano.png](53-ia-plano.png) | ✅ |
 | IA: várias conversas por projeto (`ctrl+h` no chat) (`fontes/IaConversas.dc.html`) | [54-ia-conversas.png](54-ia-conversas.png) | ✅ |
 | IA: editar no próprio código (`Alt+I`) (`fontes/IaNoCodigo.dc.html`) | [55-ia-no-codigo.png](55-ia-no-codigo.png) | ✅ |
+| IA: comandos do projeto, pessoais e prontos (`/` no chat) (`fontes/IaComandos.dc.html`) | [56-ia-comandos.png](56-ia-comandos.png) | ✅ |
 | Variáveis do `.env` nas opções de execução e a pergunta de qual arquivo usar (`fontes/Env.dc.html`) | [26-env.png](26-env.png) | ✅ |
 | Mandar itens para o chat da IA (chips removíveis, ⌃⇧A e menu do botão direito) (`fontes/IaAnexos.dc.html`) | [25-ia-anexos.png](25-ia-anexos.png) | ✅ |
 

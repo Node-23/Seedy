@@ -1,4 +1,5 @@
 import { RecentesDeArquivosService } from '../arquivos/recentes-arquivos.service';
+import { ComandosService } from '../ia/comandos.service';
 import { NoCodigoService } from '../ia/no-codigo.service';
 import { PontosService } from '../ia/pontos.service';
 import { ProjetosService } from '../projetos/projetos.service';
@@ -201,6 +202,7 @@ export class AtalhosService {
   private readonly recentes = inject(RecentesDeArquivosService);
   private readonly projetos = inject(ProjetosService);
   private readonly noCodigo = inject(NoCodigoService);
+  private readonly comandos = inject(ComandosService);
   private readonly pontos = inject(PontosService);
   private readonly problemas = inject(ProblemasService);
   private readonly margem = inject(RodarMargemService);
@@ -391,6 +393,8 @@ export class AtalhosService {
       this.noCodigo.levarAoChat();
       return;
     }
+    // Na lista de comandos do chat, ctrl+e é editar o comando.
+    if (acorde === 'ctrl+e' && this.comandos.listaAberta()) return;
     const direta = acorde ? this.porAcorde.get(acorde) : undefined;
     if (direta) {
       this.engolir(e);

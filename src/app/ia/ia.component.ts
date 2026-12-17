@@ -11,7 +11,10 @@ import { EditorService } from '../editor/editor.service';
 import { ServidorService } from '../servidor/servidor.service';
 import { BancoService } from '../banco/banco.service';
 import { LayoutService } from '../layout/layout.service';
+import { MensagensService } from '../nucleo/mensagens.service';
 import { nomeBase } from '../nucleo/ponte';
+import { ComandosComponent } from './comandos.component';
+import { Comando, ComandosService } from './comandos.service';
 import { ConversasComponent } from './conversas.component';
 import { ConversasService } from './conversas.service';
 import { AndamentoComponent, PlanoComponent } from './plano.component';
@@ -27,7 +30,7 @@ const EXEMPLOS = ['explique este arquivo', 'por que o servidor deu erro?', 'escr
 
 @Component({
   selector: 'sd-ia',
-  imports: [MarkdownComponent, ConversasComponent, PlanoComponent, AndamentoComponent],
+  imports: [MarkdownComponent, ComandosComponent, ConversasComponent, PlanoComponent, AndamentoComponent],
   template: `
     <section class="painel ia-painel" aria-label="Assistente de IA">
       <div class="painel-faixa">
@@ -50,7 +53,7 @@ const EXEMPLOS = ['explique este arquivo', 'por que o servidor deu erro?', 'escr
             @case ('usuario') {
               <div class="ia-usuario" [class.editando]="ia.editando() === $index">
                 @if (!ia.pensando() && !item.resposta) { <button class="ia-editar" type="button" title="editar e reenviar (a conversa volta a este ponto)" aria-label="Editar a mensagem" (click)="editar($index)">✎</button> }
-                {{ item.texto }}
+                @if (item.comando && item.texto.startsWith(item.comando)) { <b>{{ item.comando }}</b>{{ item.texto.slice(item.comando.length) }} } @else { {{ item.texto }} }
                 @if (item.imagens?.length) {
                   <div class="ia-usuario-imagens">@for (m of item.imagens; track $index) { <img [src]="m" alt="imagem enviada" /> }</div>
                 }
@@ -144,10 +147,13 @@ const EXEMPLOS = ['explique este arquivo', 'por que o servidor deu erro?', 'escr
         <div class="ia-contexto">
           @for (c of contexto(); track c) { <span class="ia-chip ia-chip-suave">&#64;{{ c }}</span> }
         </div>
+        @if (dicaDoComando(); as d) { <div class="ia-comando-dica suave">/{{ d.nome }} <b class="destaque-texto">{{ d.argumento }}</b>@if (d.vazio) { · vazio: {{ d.vazio }} }</div> }
+        <div class="ia-campo-caixa">
+        @if (filtroDeComando() !== null) { <sd-ia-comandos [filtro]="filtroDeComando()!" (usar)="usarComando($event)" (completar)="completarComando($event)" (saiu)="texto.set('')" /> }
         <label class="ia-campo ia-campo-grande" (dragover)="$event.preventDefault()" (drop)="soltar($event)">
           <input #campo type="text" spellcheck="false" aria-label="Mensagem para a IA" (paste)="colar($event)"
                  [placeholder]="dica()"
-                 [value]="texto()" (input)="texto.set($any($event.target).value)" (keydown)="teclar($event)" />
+                 [value]="texto()" (input)="texto.set($any($event.target).value); semLista.set(false)" (focus)="noCampo.set(true)" (blur)="noCampo.set(false)" (keydown)="teclar($event)" />
           <button class="ia-imagem" aria-label="Anexar imagem" title="anexar imagem (ou cole com ctrl+v)" (click)="escolherImagem.click()">🖼</button>
           <input #escolherImagem type="file" hidden multiple accept="image/png,image/jpeg,image/gif,image/webp" (change)="escolhidas($event)" />
           @if (ia.pensando()) {
@@ -156,6 +162,7 @@ const EXEMPLOS = ['explique este arquivo', 'por que o servidor deu erro?', 'escr
             <button class="ia-enviar" aria-label="Enviar" (click)="enviar()">→</button>
           }
         </label>
+        </div>
       </div>
     </section>
   `,
@@ -169,6 +176,7 @@ export class IaComponent {
   protected readonly conversas = inject(ConversasService);
   protected readonly pontos = inject(PontosService);
   private readonly plano = inject(PlanoService);
+  private readonly mensagens = inject(MensagensService);
   private readonly cartoes = viewChildren(PlanoComponent);
   private readonly andamento = viewChild(AndamentoComponent);
   private readonly editor = inject(EditorService);
@@ -230,6 +238,35 @@ export class IaComponent {
     return d;
   }
 
+  protected readonly noCampo = signal(false);
+  /** esc fechou a lista de comandos: ela só volta quando você digitar de novo. */
+  protected readonly semLista = signal(false);
+  private readonly comandos = inject(ComandosService);
+  private readonly listaDeComandos = viewChild(ComandosComponent);
+
+  /** O nome que está sendo digitado depois da barra; null = a lista fica fechada (mockup 56). */
+  protected readonly filtroDeComando = computed(() => {
+    const m = /^\/([\p{L}\d_:-]*)$/u.exec(this.texto());
+    return m && this.noCampo() && !this.semLista() && !this.ia.pensando() ? m[1] : null;
+  });
+
+  /** O que o comando espera, sobre o campo, enquanto você escreve o resto. */
+  protected readonly dicaDoComando = computed(() => {
+    const m = /^\/(\S+)\s/.exec(this.texto());
+    const c = m && this.comandos.achar(m[1]);
+    return c?.argumento ? { nome: c.nome, argumento: c.argumento, vazio: c.usaArquivoAberto ? this.comandos.nomeDoAberto() : '' } : null;
+  });
+
+  protected completarComando(c: Comando): void {
+    this.texto.set(`/${c.nome}${c.argumento ? ' ' : ''}`);
+    this.campo()?.nativeElement.focus();
+  }
+
+  protected usarComando(c: Comando): void {
+    this.completarComando(c);
+    if (!c.argumento) void this.enviar();
+  }
+
   protected readonly dica = computed(() => {
     if (this.plano.esperando()) return 'ou peça uma mudança no plano…';
     if (this.ia.pendente()) return '⏎ aplica · esc recusa · ou escreva…';
@@ -277,6 +314,18 @@ export class IaComponent {
   }
 
   protected teclar(e: KeyboardEvent): void {
+    const lista = this.listaDeComandos();
+    if (lista) {
+      if (e.key === 'Escape') this.semLista.set(true);
+      else if (!lista.teclar(e)) return void this.teclarNoCampo(e);
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    this.teclarNoCampo(e);
+  }
+
+  private teclarNoCampo(e: KeyboardEvent): void {
     const pendente = this.ia.pendente();
     const semConversa = !this.ia.itens().length && !this.texto() && !this.anexos.imagens().length;
     if (semConversa && !e.shiftKey && ['ArrowUp', 'ArrowDown', 'Enter'].includes(e.key)) {
@@ -363,6 +412,8 @@ export class IaComponent {
     if (this.ia.comando(t)) return void this.texto.set('');
     if (this.ia.pensando()) {
       if (!t.trim()) return;
+      const nome = /^\/(\S+)/.exec(t.trim())?.[1];
+      if (nome && this.comandos.achar(nome)) return void this.mensagens.alerta('espere a IA terminar (ou pare com ctrl+.) para usar um comando');
       this.texto.set('');
       return this.ia.mandarNoMeio(t, this.cartoes().at(-1)?.rascunho());
     }

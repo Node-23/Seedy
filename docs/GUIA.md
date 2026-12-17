@@ -247,6 +247,26 @@ Para conhecer o projeto e instalar, comece pelo [README](../README.md).
   (`ia.plano` no `seedy.json`). Com a IA trabalhando, o campo continua livre: o que você mandar entra no próximo passo.
 - **Editar no próprio código** (`Alt+I`): pede uma mudança na seleção, ou na linha, e mostra o diff ali mesmo. Aceitar
   deixa a mudança no editor sem gravar; se algo precisar mudar fora do trecho, a IA avisa.
+- **Comandos da IA** (`/` no chat): pedidos prontos que você chama pelo nome. Vêm com o Seedy `/revisar` (o que mudou,
+  antes do commit), `/testes`, `/endpoint` e `/explicar`; `/testes` e `/explicar` sem nada usam o arquivo aberto. Na lista,
+  `⏎` usa, `tab` completa, `ctrl+e` edita, `ctrl+n` cria com o nome digitado e `del` manda para a lixeira. Editar um que já
+  vem pronto cria uma cópia no projeto, que vale no lugar dele. Cada comando é um `.md`:
+
+  ```markdown
+  ---
+  descricao: script do Flyway e a entidade
+  argumento: o quê
+  somente-leitura: true
+  ---
+  Crie a migração para: $ARGUMENTS
+  ```
+
+  Os do projeto ficam em `.seedy/comandos/` (vão para o Git); os seus, em `comandos/` na pasta de configuração, valem em
+  todos os projetos. Os do Claude Code (`.claude/commands/`) aparecem na mesma lista, mas o que rodaria no shell não é
+  executado. Com nome repetido vale o do projeto, depois o do Claude Code, o seu e o pronto; os nomes do próprio chat
+  (`/plano`, `/voltar`...) são reservados. No cabeçalho, tudo é opcional: `argumento: [algo]` não obriga a escrever,
+  `vazio: arquivo aberto` usa o arquivo do editor e `somente-leitura: true` bloqueia as ferramentas que alteram algo.
+  `$1`, `$2`... pegam cada palavra.
 - **IA no merge**: `Alt+A` abre um chat ao lado das três colunas para conversar
   sobre os conflitos. A IA (Claude) lê o código relacionado e o histórico do arquivo e propõe a
   resolução, que aparece como prévia no resultado: `⏎` aplica, `esc` recusa, `ctrl+r` pede outra.
@@ -300,6 +320,7 @@ Para conhecer o projeto e instalar, comece pelo [README](../README.md).
 | `Alt+Shift+K` | blame no arquivo aberto |
 | `Alt+Shift+M` | resolver conflitos (merge em 3 colunas) |
 | `Alt+A` | painel de IA (no merge: o chat do conflito); no campo, `⏎` envia ou aplica a proposta, `esc` recusa, `ctrl+l` apaga a conversa |
+| `/` | no campo do chat: lista os comandos (`ctrl+e` edita, `ctrl+n` cria, `del` apaga) |
 | `ctrl+h` / `ctrl+n` / `ctrl+j` | no chat: as conversas do projeto · nova conversa · abre e fecha os passos do plano |
 | `Alt+I` | pedir uma mudança à IA na seleção (ou na linha), no próprio código: `⏎` aceita, `esc` recusa, `r` ajusta, `alt+a` leva ao chat |
 | `Alt+Z` | voltar para antes de um pedido à IA: `⏎` código e conversa, `c` só o código, `d` diff |

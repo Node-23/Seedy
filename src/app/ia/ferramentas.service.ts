@@ -24,6 +24,14 @@ import { AutomaticoService } from './automatico.service';
 import { PlanoService } from './plano.service';
 import { EscolhaService } from '../escolha/escolha.service';
 
+/** As que só leem: valem num comando `somente-leitura` (ex.: /revisar). Rodar testes não altera o projeto. */
+const SO_LEITURA = new Set(
+  ('abrir_arquivo ler_arquivo buscar_no_projeto erros_de_compilacao servidor_estado log_do_servidor banco_conexoes banco_consultar testes_resumo testes_rodar ' +
+    'containers_listar container_logs execucoes saida_da_execucao debug_estado todo_listar bookmarks_listar ir_para_definicao usos_do_simbolo buscar_simbolo ' +
+    'arquitetura_resumo arquitetura_componente regras_listar regra_cenarios git_estado git_diff git_log git_branches jdtls_estado jdks_listar endpoints_listar ' +
+    'requisicoes_listar env_listar memoria_ler').split(' '),
+);
+
 /** Definição de ferramenta no formato da Messages API (o MCP usa `inputSchema`). */
 export interface DefinicaoDeFerramenta {
   name: string;
@@ -334,7 +342,14 @@ export class FerramentasService {
   }
 
   /** Executa a ferramenta; erro vira exceção com mensagem para a IA. */
+  /** O comando em andamento que proíbe alterações (null = nenhum). */
+  somenteLeitura: { comando: string } | null = null;
+
   async executar(nome: string, entrada: Record<string, unknown>, origem: OrigemDaAlteracao): Promise<string> {
+    // No modo assinatura as chamadas do chat chegam pelo MCP, como as do Claude Code.
+    if (this.somenteLeitura && !SO_LEITURA.has(nome) && (origem === 'ia' || ponte.ia.modo === 'assinatura')) {
+      throw new Error(`bloqueado: /${this.somenteLeitura.comando} só lê, não altera nada. Diga na resposta o que você mudaria`);
+    }
     this.revisao.iaAtiva();
     switch (nome) {
       case 'propor_plano': {

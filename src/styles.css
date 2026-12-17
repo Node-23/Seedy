@@ -2580,3 +2580,16 @@ sd-requisicoes-salvas, sd-modos-requisicao { display: contents; }
 .no-codigo-entra { background: var(--sucesso-fundo); }
 .no-codigo-entra-sinal { border-left: 3px solid var(--sucesso); margin-left: 3px; }
 .no-codigo-sai { background: var(--erro-fundo); white-space: pre; overflow: hidden; }
+
+/* IA: comandos do chat (56). */
+.ia-campo-caixa { position: relative; }
+.painel.ia-comandos { position: absolute; z-index: 15; left: 0; right: 0; bottom: calc(100% + 8px); max-height: 56vh; display: flex; flex-direction: column; font-size: 12px; }
+.ia-comandos-lista { min-height: 0; overflow: auto; padding: 2px 0 6px; }
+.ia-comandos-item { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 14px; cursor: pointer; white-space: nowrap; }
+.ia-comandos-item:hover, .ia-comandos-item.sel { background: var(--selecao); }
+.ia-comandos-item.sel { box-shadow: inset 3px 0 0 var(--destaque); }
+.ia-comandos-nome { width: 150px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; }
+.ia-comandos-descricao { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 11px; color: var(--texto-suave); }
+.ia-comandos-item.sel .ia-comandos-descricao { color: var(--texto); }
+.ia-comandos-item small { flex-shrink: 0; font-size: 10.5px; }
+.ia-comando-dica { margin: 0 2px 8px; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

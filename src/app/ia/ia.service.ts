@@ -13,6 +13,7 @@ import { RevisaoService } from './revisao.service';
 import { ConfigService } from '../config/config.service';
 import { ConferenciaService, Marco } from './conferencia.service';
 import { InstrucoesService } from './instrucoes.service';
+import { ComandosService } from './comandos.service';
 import { ConversasService } from './conversas.service';
 import { Plano, PlanoService } from './plano.service';
 import { Ponto, PontosService } from './pontos.service';
@@ -25,8 +26,8 @@ export interface PassoDaIa {
 }
 
 export type ItemDaIa =
-  /** `ponto`: o pedido em `PontosService`. `resposta`: dita no meio do trabalho, não é um pedido que se reenvia. */
-  | { tipo: 'usuario'; texto: string; anexos?: string[]; imagens?: string[]; ponto?: number; resposta?: true }
+  /** `ponto`: o pedido em `PontosService`. `comando`: o /nome usado. `resposta`: dita no meio do trabalho, não é um pedido que se reenvia. */
+  | { tipo: 'usuario'; texto: string; anexos?: string[]; imagens?: string[]; ponto?: number; resposta?: true; comando?: string }
   | { tipo: 'texto'; texto: string }
   /** `resumo`: a conversa até aqui virou um resumo, e as mensagens de antes não dá mais para editar. */
   | { tipo: 'ferramentas'; passos: PassoDaIa[]; resumo?: true }
@@ -102,6 +103,7 @@ export class IaService {
   private readonly instrucoes = inject(InstrucoesService);
   private readonly conferencia = inject(ConferenciaService);
   private readonly conversas = inject(ConversasService);
+  private readonly comandos = inject(ComandosService);
   private readonly pontos = inject(PontosService);
   private readonly plano = inject(PlanoService);
 
@@ -502,13 +504,19 @@ export class IaService {
     const imagens = this.anexos.imagens();
     const pergunta = texto.trim() || (imagens.length ? 'o que você vê nesta imagem?' : '');
     if (!pergunta || this.pensando()) return;
+    const pronto = await this.comandos.resolver(pergunta);
+    if (this.pensando()) return;
+    if (pronto && 'erro' in pronto) {
+      this.rascunho.set(texto);
+      return void this.mensagens.alerta(pronto.erro);
+    }
     if (!(await this.garantirChave())) return;
     const editada = this.editando();
     if (editada !== null) this.cortarAntesDe(editada);
     await this.atualizarSistema();
     const contexto = this.contexto();
     const anexos = this.anexos.lista();
-    const completa = `${this.anexos.texto()}${pergunta}${this.planoNaProxima ? PECA_O_PLANO : ''}`;
+    const completa = `${this.anexos.texto()}${pronto?.texto ?? pergunta}${this.planoNaProxima ? PECA_O_PLANO : ''}`;
     this.planoNaProxima = false;
     if (this.plano.plano() && this.plano.plano()!.estado !== 'aprovado') this.plano.plano.set(null);
     if (this.conversa() === null) {
@@ -527,12 +535,20 @@ export class IaService {
       tipo: 'usuario',
       texto: texto.trim(),
       ponto,
+      ...(pronto ? { comando: `/${pronto.comando.nome}` } : {}),
       ...(anexos.length ? { anexos: anexos.map((a) => a.rotulo) } : {}),
       ...(imagens.length ? { imagens: imagens.map((i) => i.miniatura) } : {}),
     });
     this.anexos.lista.set([]);
     this.anexos.imagens.set([]);
-    await this.rodar();
+    const trava = pronto?.comando.somenteLeitura ? { comando: pronto.comando.nome } : null;
+    this.ferramentas.somenteLeitura = trava;
+    try {
+      await this.rodar();
+    } finally {
+      // Outro pedido pode ter começado depois de você parar este.
+      if (this.ferramentas.somenteLeitura === trava) this.ferramentas.somenteLeitura = null;
+    }
   }
 
   /** O que você escreve com a IA trabalhando: responde ao plano que ela mostrou ou entra no próximo passo dela. */
