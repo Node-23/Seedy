@@ -28,6 +28,42 @@ integrated.
 
 Built with **Tauri 2 (Rust)**, **Angular** and **Monaco**.
 
+## See it in action
+
+One short video per feature, each under half a minute, narrated in Portuguese. Click a picture to watch.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><a href="docs/videos/mp4/01-editor.mp4"><img src="docs/videos/capas/01-editor.jpg" alt="Editor and Vim"></a><br><sub><b>01</b> · Editor and Vim</sub></td>
+    <td align="center" width="33%"><a href="docs/videos/mp4/02-buscas.mp4"><img src="docs/videos/capas/02-buscas.jpg" alt="The three searches"></a><br><sub><b>02</b> · The three searches</sub></td>
+    <td align="center" width="33%"><a href="docs/videos/mp4/03-git.mp4"><img src="docs/videos/capas/03-git.jpg" alt="Git"></a><br><sub><b>03</b> · Git</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><a href="docs/videos/mp4/04-filme.mp4"><img src="docs/videos/capas/04-filme.jpg" alt="History as a film"></a><br><sub><b>04</b> · History as a film</sub></td>
+    <td align="center" width="33%"><a href="docs/videos/mp4/05-banco.mp4"><img src="docs/videos/capas/05-banco.jpg" alt="Database"></a><br><sub><b>05</b> · Database</sub></td>
+    <td align="center" width="33%"><a href="docs/videos/mp4/06-servidores.mp4"><img src="docs/videos/capas/06-servidores.jpg" alt="Application servers"></a><br><sub><b>06</b> · Application servers</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><a href="docs/videos/mp4/07-debugger.mp4"><img src="docs/videos/capas/07-debugger.jpg" alt="Debugger"></a><br><sub><b>07</b> · Debugger</sub></td>
+    <td align="center" width="33%"><a href="docs/videos/mp4/08-testes.mp4"><img src="docs/videos/capas/08-testes.jpg" alt="Tests and coverage"></a><br><sub><b>08</b> · Tests and coverage</sub></td>
+    <td align="center" width="33%"><a href="docs/videos/mp4/09-jvm.mp4"><img src="docs/videos/capas/09-jvm.jpg" alt="JVM view"></a><br><sub><b>09</b> · JVM view</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><a href="docs/videos/mp4/10-entender.mp4"><img src="docs/videos/capas/10-entender.jpg" alt="Understand the system"></a><br><sub><b>10</b> · Understand the system</sub></td>
+    <td align="center" width="33%"><a href="docs/videos/mp4/11-duplicado.mp4"><img src="docs/videos/capas/11-duplicado.jpg" alt="Duplicated code"></a><br><sub><b>11</b> · Duplicated code</sub></td>
+    <td align="center" width="33%"><a href="docs/videos/mp4/12-containers.mp4"><img src="docs/videos/capas/12-containers.jpg" alt="Containers"></a><br><sub><b>12</b> · Containers</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><a href="docs/videos/mp4/13-http.mp4"><img src="docs/videos/capas/13-http.jpg" alt="HTTP requests"></a><br><sub><b>13</b> · HTTP requests</sub></td>
+    <td align="center" width="33%"><a href="docs/videos/mp4/14-ia.mp4"><img src="docs/videos/capas/14-ia.jpg" alt="AI in the IDE"></a><br><sub><b>14</b> · AI in the IDE</sub></td>
+    <td align="center" width="33%"><a href="docs/videos/mp4/15-completar.mp4"><img src="docs/videos/capas/15-completar.jpg" alt="Code completion"></a><br><sub><b>15</b> · Code completion</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><a href="docs/videos/mp4/16-terminal.mp4"><img src="docs/videos/capas/16-terminal.jpg" alt="Terminal sessions"></a><br><sub><b>16</b> · Terminal sessions</sub></td>
+    <td align="center" width="33%"><a href="docs/videos/mp4/17-teclado.mp4"><img src="docs/videos/capas/17-teclado.jpg" alt="Keyboard first"></a><br><sub><b>17</b> · Keyboard first</sub></td>
+  </tr>
+</table>
+
 ## What it does
 
 ### Code
