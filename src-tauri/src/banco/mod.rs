@@ -274,7 +274,7 @@ fn abrir_sessao(perfil: Perfil, senha: &str) -> Result<(Sessao, InfoConexao), St
             Some(Tunel::abrir_nativo(config, &perfil.host, perfil.porta)?)
         }
         // Sem usuário: o `ssh` do sistema (um Host do ~/.ssh/config ou usuario@servidor).
-        (Some(alvo), None) => Some(Tunel::abrir(alvo, &perfil.host, perfil.porta)?),
+        (Some(alvo), None) => Some(Tunel::abrir(alvo, perfil.ssh_porta, &perfil.host, perfil.porta)?),
         _ => None,
     };
     let (host, porta) = match &tunel {

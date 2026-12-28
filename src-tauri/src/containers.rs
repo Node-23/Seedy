@@ -8,27 +8,95 @@ use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::process::{Command, Stdio};
 
-fn docker(args: &[&str]) -> Result<String, String> {
+/// Docker de outro servidor por SSH (`ssh://usuario@servidor[:porta]` ou `ssh://Host-do-ssh-config`).
+/// O próprio CLI do Docker abre o ssh do sistema, com as chaves e o ~/.ssh/config do usuário.
+fn validar_host(host: &Option<String>) -> Result<(), String> {
+    match host {
+        None => Ok(()),
+        Some(h) if h.starts_with("ssh://") && h.len() > 6 && !h[6..].starts_with('-') && !h.chars().any(char::is_whitespace) => Ok(()),
+        Some(h) => Err(format!("servidor do Docker inválido: {h}")),
+    }
+}
+
+fn docker(host: &Option<String>, args: &[&str]) -> Result<String, String> {
+    validar_host(host)?;
     let mut c = Command::new("docker");
+    if let Some(h) = host {
+        c.args(["-H", h]);
+    }
     c.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
-    let saida = c.output().map_err(|e| format!("não consegui rodar o docker (está instalado?): {e}"))?;
+    let saida = if host.is_some() { com_prazo(c, 90)? } else { c.output().map_err(|e| format!("não consegui rodar o docker (está instalado?): {e}"))? };
     if saida.status.success() {
         Ok(String::from_utf8_lossy(&saida.stdout).into_owned())
     } else {
         let erro = String::from_utf8_lossy(&saida.stderr);
+        if host.is_some() {
+            if let Some(dica) = dica_ssh(&erro) {
+                return Err(dica.to_string());
+            }
+        }
         Err(erro.lines().find(|l| !l.trim().is_empty()).unwrap_or("o docker falhou").trim().to_string())
     }
 }
 
+/// Os erros mais comuns do Docker por SSH, em português e com o que fazer.
+fn dica_ssh(erro: &str) -> Option<&'static str> {
+    if erro.contains("Host key verification failed") {
+        Some("o ssh ainda não conhece este servidor: rode `ssh destino` uma vez no terminal e aceite a chave dele")
+    } else if erro.contains("Permission denied (publickey") || erro.contains("Permission denied, please try again") {
+        Some("o servidor recusou a chave SSH (o ssh-agent está rodando com a chave certa?)")
+    } else if erro.contains("permission denied while trying to connect to the Docker daemon") {
+        Some("o usuário do servidor não pode usar o docker: coloque-o no grupo docker (sudo usermod -aG docker usuario)")
+    } else if erro.contains("command not found") && erro.contains("docker") {
+        Some("o servidor não tem o docker no PATH desse usuário")
+    } else if erro.contains("Could not resolve hostname") {
+        Some("não achei o servidor (nome errado ou um Host que não está no ~/.ssh/config)")
+    } else if erro.contains("Connection refused") || erro.contains("Connection timed out") {
+        Some("o servidor não aceitou a conexão SSH (porta certa? firewall?)")
+    } else {
+        None
+    }
+}
+
+/// Por SSH, um servidor que não responde (ou um ssh esperando senha) não pode travar a tela.
+fn com_prazo(mut c: Command, segundos: u64) -> Result<std::process::Output, String> {
+    use std::io::Read;
+    let mut filho = c.spawn().map_err(|e| format!("não consegui rodar o docker (está instalado?): {e}"))?;
+    let ler = |r: Option<Box<dyn Read + Send>>| {
+        std::thread::spawn(move || {
+            let mut v = Vec::new();
+            if let Some(mut r) = r {
+                let _ = r.read_to_end(&mut v);
+            }
+            v
+        })
+    };
+    let saida = ler(filho.stdout.take().map(|x| Box::new(x) as Box<dyn Read + Send>));
+    let erro = ler(filho.stderr.take().map(|x| Box::new(x) as Box<dyn Read + Send>));
+    let limite = std::time::Instant::now() + std::time::Duration::from_secs(segundos);
+    let status = loop {
+        if let Some(st) = filho.try_wait().map_err(|e| e.to_string())? {
+            break st;
+        }
+        if std::time::Instant::now() > limite {
+            let _ = filho.kill();
+            let _ = filho.wait();
+            return Err(format!("o servidor não respondeu em {segundos} s (ssh esperando senha ou sem rede?)"));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(40));
+    };
+    Ok(std::process::Output { status, stdout: saida.join().unwrap_or_default(), stderr: erro.join().unwrap_or_default() })
+}
+
 /// Versão do servidor do Docker (Err = não instalado ou parado).
 #[tauri::command]
-pub async fn docker_versao() -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(|| docker(&["version", "--format", "{{.Server.Version}}"]).map(|v| v.trim().to_string()))
+pub async fn docker_versao(host: Option<String>) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || docker(&host, &["version", "--format", "{{.Server.Version}}"]).map(|v| v.trim().to_string()))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -73,15 +141,15 @@ pub struct Container {
 
 /// Todos os containers (rodando e parados), já inspecionados.
 #[tauri::command]
-pub async fn docker_listar() -> Result<Vec<Container>, String> {
-    tauri::async_runtime::spawn_blocking(|| {
-        let ids: Vec<String> = docker(&["ps", "-a", "-q", "--no-trunc"])?.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect();
+pub async fn docker_listar(host: Option<String>) -> Result<Vec<Container>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let ids: Vec<String> = docker(&host, &["ps", "-a", "-q", "--no-trunc"])?.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect();
         if ids.is_empty() {
             return Ok(vec![]);
         }
         let mut args = vec!["inspect"];
         args.extend(ids.iter().map(String::as_str));
-        let lista: Vec<Value> = serde_json::from_str(&docker(&args)?).map_err(|e| format!("inspect inválido: {e}"))?;
+        let lista: Vec<Value> = serde_json::from_str(&docker(&host, &args)?).map_err(|e| format!("inspect inválido: {e}"))?;
         Ok(lista.iter().map(ler_container).collect())
     })
     .await
@@ -202,9 +270,9 @@ fn ler_tcp(conteudo: &str) -> (HashSet<u16>, Vec<((String, u16), (String, u16))>
 /// Quem fala com quem agora: em cada container rodando, as conexões TCP estabelecidas
 /// para o IP de outro container numa porta em que ele escuta.
 #[tauri::command]
-pub async fn docker_trafego() -> Result<Vec<Trafego>, String> {
-    tauri::async_runtime::spawn_blocking(|| {
-        let ids: Vec<String> = docker(&["ps", "-q"])?.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect();
+pub async fn docker_trafego(host: Option<String>) -> Result<Vec<Trafego>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let ids: Vec<String> = docker(&host, &["ps", "-q"])?.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect();
         if ids.is_empty() {
             return Ok(vec![]);
         }
@@ -212,7 +280,7 @@ pub async fn docker_trafego() -> Result<Vec<Trafego>, String> {
         args.extend(ids.iter().map(String::as_str));
         let mut ips: HashMap<String, String> = HashMap::new(); // ip → nome
         let mut nomes = Vec::new();
-        for linha in docker(&args)?.lines() {
+        for linha in docker(&host, &args)?.lines() {
             let mut partes = linha.split_whitespace();
             let Some(nome) = partes.next().map(|n| n.trim_start_matches('/').to_string()) else { continue };
             for ip in partes {
@@ -220,14 +288,22 @@ pub async fn docker_trafego() -> Result<Vec<Trafego>, String> {
             }
             nomes.push(nome);
         }
-        // Lê de todos em paralelo (imagens sem `cat` só ficam de fora).
-        let leituras: Vec<(String, Option<String>)> = std::thread::scope(|s| {
-            let tarefas: Vec<_> = nomes
-                .iter()
-                .map(|n| s.spawn(move || (n.clone(), docker(&["exec", n, "cat", "/proc/net/tcp", "/proc/net/tcp6"]).ok())))
-                .collect();
-            tarefas.into_iter().filter_map(|t| t.join().ok()).collect()
-        });
+        // Lê de todos em paralelo (imagens sem `cat` só ficam de fora). Por SSH, cada leitura é
+        // uma conexão: poucas de cada vez, para o sshd do servidor não recusar (MaxStartups).
+        let de_uma_vez = if host.is_some() { 4 } else { nomes.len().max(1) };
+        let host = &host;
+        let leituras: Vec<(String, Option<String>)> = nomes
+            .chunks(de_uma_vez)
+            .flat_map(|grupo| {
+                std::thread::scope(|s| {
+                    let tarefas: Vec<_> = grupo
+                        .iter()
+                        .map(|n| s.spawn(move || (n.clone(), docker(host, &["exec", n, "cat", "/proc/net/tcp", "/proc/net/tcp6"]).ok())))
+                        .collect();
+                    tarefas.into_iter().filter_map(|t| t.join().ok()).collect::<Vec<_>>()
+                })
+            })
+            .collect();
         let tabelas: HashMap<String, (HashSet<u16>, Vec<((String, u16), (String, u16))>)> =
             leituras.into_iter().filter_map(|(n, t)| t.map(|t| (n, ler_tcp(&t)))).collect();
         let mut contagem: HashMap<(String, String, u16), u32> = HashMap::new();
@@ -264,9 +340,9 @@ pub struct Uso {
 
 /// CPU e memória dos containers rodando (uma leitura; leva ~2 s).
 #[tauri::command]
-pub async fn docker_uso() -> Result<Vec<Uso>, String> {
-    tauri::async_runtime::spawn_blocking(|| {
-        let saida = docker(&["stats", "--no-stream", "--format", "{{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"])?;
+pub async fn docker_uso(host: Option<String>) -> Result<Vec<Uso>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let saida = docker(&host, &["stats", "--no-stream", "--format", "{{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"])?;
         Ok(saida
             .lines()
             .filter_map(|l| {
@@ -281,16 +357,35 @@ pub async fn docker_uso() -> Result<Vec<Uso>, String> {
 
 /// start / stop / restart de um container.
 #[tauri::command]
-pub async fn docker_acao(nome: String, acao: String) -> Result<(), String> {
+pub async fn docker_acao(host: Option<String>, nome: String, acao: String) -> Result<(), String> {
     if !["start", "stop", "restart"].contains(&acao.as_str()) {
         return Err(format!("ação desconhecida: {acao}"));
     }
-    tauri::async_runtime::spawn_blocking(move || docker(&[&acao, &nome]).map(|_| ())).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || docker(&host, &[&acao, &nome]).map(|_| ())).await.map_err(|e| e.to_string())?
 }
 
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn erros_do_ssh_viram_dicas() {
+        assert!(dica_ssh("Host key verification failed.\r\n").unwrap().contains("aceite a chave"));
+        assert!(dica_ssh("deploy@1.2.3.4: Permission denied (publickey).").unwrap().contains("recusou a chave"));
+        assert!(dica_ssh("permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock").unwrap().contains("grupo docker"));
+        assert!(dica_ssh("Error response from daemon: No such container: x").is_none());
+    }
+
+    #[test]
+    fn host_do_docker_so_aceita_ssh() {
+        assert!(validar_host(&None).is_ok());
+        assert!(validar_host(&Some("ssh://deploy@203.0.113.10".into())).is_ok());
+        assert!(validar_host(&Some("ssh://vps:2222".into())).is_ok());
+        assert!(validar_host(&Some("tcp://1.2.3.4:2375".into())).is_err());
+        assert!(validar_host(&Some("ssh://-oProxyCommand=x".into())).is_err());
+        assert!(validar_host(&Some("ssh://a b".into())).is_err());
+        assert!(validar_host(&Some("ssh://".into())).is_err());
+    }
 
     #[test]
     fn le_enderecos_do_proc() {

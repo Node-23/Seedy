@@ -14,6 +14,7 @@ import { BuscaService } from './busca/busca.service';
 import { BuscaProjetoComponent } from './busca/busca-projeto.component';
 import { BuscaProjetoService } from './busca/busca-projeto.service';
 import { EscolhaComponent } from './escolha/escolha.component';
+import { ServidorDockerComponent } from './containers/servidor-docker.component';
 import { GitComponent } from './git/git.component';
 import { DiffComponent } from './git/diff.component';
 import { CommitComponent } from './git/commit.component';
@@ -98,7 +99,7 @@ import { OpcoesExecucaoComponent } from './execucao/opcoes-execucao.component';
   selector: 'sd-raiz',
   imports: [CoberturaComponent, TelaJvmComponent, TelaAgentesComponent, TelaDuplicadoComponent, TelaFilmeComponent, VoltarComponent, HistoricoLocalComponent, HistoricoGitComponent, RecentesComponent, TrocarProjetoComponent, ProblemasComponent, MenuRodarComponent, MenuArvoreComponent, NovoArquivoComponent, PerguntaDoCompletarComponent, 
     NgTemplateOutlet, BarraTopoComponent, BarraStatusComponent, MenuLiderComponent, VimAjudaComponent, ArvoreComponent, EditorComponent, TerminalComponent,
-    BuscaComponent, BuscaProjetoComponent, EscolhaComponent, GitComponent, DiffComponent, CommitComponent,
+    BuscaComponent, BuscaProjetoComponent, EscolhaComponent, ServidorDockerComponent, GitComponent, DiffComponent, CommitComponent,
     GithubFormComponent, MergeComponent, ConexoesComponent, ResultadoSqlComponent, PerfilBancoComponent,
     ServidorComponent, PerfilServidorComponent, IaComponent, RevisaoComponent, TelaDebugComponent, NovoProjetoComponent, ScriptsComponent, TelaContainersComponent, ContainersPainelComponent, TelaEntenderComponent, TelaConfiguracoesComponent, TelaTestesComponent, TelaEndpointsComponent, LoginEndpointsComponent, MenuGutterComponent, MenuComponent, MenuRegraComponent, ToastsComponent, ErroComponent, ListaDeNotificacoesComponent, BarraIconesComponent, TodoPainelComponent, OpcoesExecucaoComponent, InicioComponent,
   ],
@@ -193,6 +194,7 @@ import { OpcoesExecucaoComponent } from './execucao/opcoes-execucao.component';
       <sd-opcoes-execucao />
       <sd-revisao />
       <sd-novo-projeto />
+      <sd-servidor-docker />
       <sd-escolha />
       <sd-login-endpoints />
       @if (todo.aberto()) { <sd-todo-painel /> }

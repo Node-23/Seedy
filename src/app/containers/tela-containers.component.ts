@@ -23,6 +23,15 @@ const NIVEL = { erro: 'ERROR', aviso: 'WARN ', info: 'INFO ', debug: 'DEBUG' } a
     <div class="docker-tela" (keydown)="teclar($event)">
       <div class="docker-faixa">
         <span class="forte">Docker</span>
+        <button class="docker-servidor-chip" [attr.data-ambiente]="d.servidor()?.ambiente ?? 'local'" (click)="d.escolhendo.set(true)" title="trocar de servidor (H)">
+          @if (d.servidor(); as s) {
+            <span class="docker-servidor-marca">◆</span><b>{{ s.nome }}</b><span class="suave">ssh {{ s.destino }}</span>
+            @if (s.ambiente !== 'local') { <span class="docker-servidor-amb">{{ s.ambiente === 'producao' ? 'PRODUÇÃO' : 'HOMOLOG' }}</span> }
+          } @else {
+            <span class="git-mais">●</span><b>local</b>
+          }
+          <span class="suave">▾</span><kbd>H</kbd>
+        </button>
         @if (d.versao(); as v) {
           <span class="suave">{{ v }}</span>
           <span class="git-mais">● {{ d.rodando().length }} rodando</span>
@@ -31,11 +40,12 @@ const NIVEL = { erro: 'ERROR', aviso: 'WARN ', info: 'INFO ', debug: 'DEBUG' } a
           <span class="erro-texto">{{ d.erro() ?? 'procurando o Docker…' }}</span>
         }
         @if (d.ocupado(); as o) { <span class="aviso-texto">{{ o }}…</span> }
-        <span class="espaco"></span>
+        <span class="docker-legendas">
         <span class="docker-legenda"><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--texto)" stroke-width="2" /></svg>depends_on</span>
         <span class="docker-legenda"><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--destaque)" stroke-width="2.5" stroke-dasharray="6 4" /></svg>tráfego agora</span>
         <span class="docker-legenda"><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--aviso)" stroke-width="2" stroke-dasharray="2 4" /></svg>pela configuração</span>
         <span class="docker-legenda"><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--rosa)" stroke-width="2" /></svg>porta no host</span>
+        </span>
       </div>
 
       <div class="docker-grade">
@@ -55,7 +65,7 @@ const NIVEL = { erro: 'ERROR', aviso: 'WARN ', info: 'INFO ', debug: 'DEBUG' } a
               <div class="debug-vazio suave">{{ d.versao() ? 'nenhum container' : 'o Docker não respondeu' }}</div>
             }
           </div>
-          <div class="suave docker-dica">j k · ⏎ detalhe · <span class="destaque-texto">s</span> inicia/para · <span class="destaque-texto">R</span> reinicia<br /><span class="destaque-texto">l</span> logs · <span class="destaque-texto">t</span> terminal · <span class="destaque-texto">b</span> ligar ao banco</div>
+          <div class="suave docker-dica">j k · ⏎ detalhe · <span class="destaque-texto">s</span> inicia/para · <span class="destaque-texto">R</span> reinicia<br /><span class="destaque-texto">l</span> logs · <span class="destaque-texto">t</span> terminal · <span class="destaque-texto">b</span> ligar ao banco<br /><span class="destaque-texto">H</span> trocar de servidor@if (d.producao()) { · <span class="erro-texto">◆</span> produção pede confirmação}</div>
         </section>
 
         <section class="painel docker-mapa" aria-label="Mapa das conexões">
@@ -86,8 +96,8 @@ const NIVEL = { erro: 'ERROR', aviso: 'WARN ', info: 'INFO ', debug: 'DEBUG' } a
               </svg>
               @if (desenho().host; as h) {
                 <div class="docker-no host" [style.left.px]="h.x" [style.top.px]="h.y">
-                  <b class="rosa-texto">host</b><br /><span class="suave">localhost</span><br /><span class="rosa-texto docker-mini">{{ portasDoHost() }}</span>
-                  @if (seedyUsa(); as s) { <br /><span class="suave docker-mini">Seedy usa {{ s }}</span> }
+                  <b class="rosa-texto">host</b><br /><span class="suave">{{ d.servidor()?.nome ?? 'localhost' }}</span><br />@if (d.servidor(); as s) {<span class="suave docker-mini">{{ s.destino.split('@').pop() }}</span><br />}<span class="rosa-texto docker-mini">{{ portasDoHost() }}</span>
+                  @if (seedyUsa(); as s) { <br /><span class="suave docker-mini">Seedy usa {{ s }}@if (d.remoto()) {<br />pelo túnel ssh}</span> }
                 </div>
               }
               @for (n of desenho().nos; track n.nome) {
@@ -115,6 +125,7 @@ const NIVEL = { erro: 'ERROR', aviso: 'WARN ', info: 'INFO ', debug: 'DEBUG' } a
               <span class="espaco"></span><kbd>⏎</kbd>
             </div>
             <div class="docker-kv">
+              @if (d.servidor(); as s) { <div><span class="k">servidor</span><span><span class="docker-servidor-marca" [attr.data-ambiente]="s.ambiente">◆</span> {{ s.nome }} <span class="suave">· {{ s.ambiente === 'producao' ? 'produção' : s.ambiente }}</span></span></div> }
               <div><span class="k">container</span><span>{{ c.nome }}</span></div>
               <div><span class="k">imagem</span><span>{{ c.imagem }}</span></div>
               <div><span class="k">portas</span><span>@for (p of c.portas; track $index) {<span [class.rosa-texto]="p.host">{{ p.host ? p.host + ' → ' : '' }}{{ p.container }}</span>{{ $last ? '' : ' · ' }}} @empty {<span class="suave">nenhuma</span>}</span></div>
@@ -141,7 +152,7 @@ const NIVEL = { erro: 'ERROR', aviso: 'WARN ', info: 'INFO ', debug: 'DEBUG' } a
 
         <section class="painel docker-logs" aria-label="Logs">
           <div class="painel-faixa">
-            <span class="rotulo">LOGS</span><span class="suave">{{ d.atual()?.composeServico ?? d.atual()?.nome ?? '' }}{{ d.seguindo() ? ' · seguindo' : '' }}</span>
+            <span class="rotulo">LOGS</span><span class="suave">{{ d.atual()?.composeServico ?? d.atual()?.nome ?? '' }}{{ d.seguindo() ? ' · seguindo' : '' }}@if (d.servidor(); as s) { · <span class="docker-servidor-marca" [attr.data-ambiente]="s.ambiente">◆</span> {{ s.nome }}}</span>
             <span class="espaco"></span>
             <span class="chip-log erro">ERROR {{ contagem().erros }}</span>
             <span class="chip-log">WARN {{ contagem().avisos }}</span>
@@ -325,10 +336,19 @@ export class TelaContainersComponent {
   }
 
   protected abrirNoNavegador(porta: number): void {
-    void ponte.servidor.abrirUrl(`http://localhost:${porta}`);
+    // No servidor, a porta publicada é a do servidor (um Host do ssh config pode não resolver no navegador).
+    const host = this.d.servidor()?.destino.split('@').pop() ?? 'localhost';
+    void ponte.servidor.abrirUrl(`http://${host}:${porta}`);
   }
 
   // ---------- teclado ----------
+
+  /** Depois de uma confirmação (produção), o foco volta para onde estava na tela. */
+  private voltarFoco(): void {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const el = { lista: this.elLista, mapa: this.elMapa, logs: this.elLogs }[this.parte()]();
+    el.nativeElement.focus();
+  }
 
   protected teclar(e: KeyboardEvent): void {
     const alvo = e.target as HTMLElement;
@@ -336,10 +356,10 @@ export class TelaContainersComponent {
     const c = this.d.atual();
     switch (e.key) {
       case 's':
-        void this.d.iniciarOuParar();
+        void this.d.iniciarOuParar().then(() => this.voltarFoco());
         break;
       case 'R':
-        void this.d.reiniciar();
+        void this.d.reiniciar().then(() => this.voltarFoco());
         break;
       case 't':
         this.d.abrirTerminal();
@@ -357,6 +377,9 @@ export class TelaContainersComponent {
         break;
       case 'u':
         void this.d.compose('up');
+        break;
+      case 'H':
+        this.d.escolhendo.set(true);
         break;
       case 'r':
         void this.d.atualizar(true);

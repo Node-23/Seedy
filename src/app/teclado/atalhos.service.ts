@@ -1,3 +1,4 @@
+import { DockerService } from '../containers/docker.service';
 import { TerminalService } from '../terminal/terminal.service';
 import { RecentesDeArquivosService } from '../arquivos/recentes-arquivos.service';
 import { ComandosService } from '../ia/comandos.service';
@@ -175,6 +176,7 @@ export interface AcaoLider {
 export class AtalhosService {
   private readonly editor = inject(EditorService);
   private readonly layout = inject(LayoutService);
+  private readonly docker = inject(DockerService);
   private readonly projeto = inject(ProjetoService);
   private readonly tema = inject(TemaService);
   private readonly mensagens = inject(MensagensService);
@@ -258,6 +260,7 @@ export class AtalhosService {
     { id: 'scripts', tecla: 'p', rotulo: 'scripts do package.json', disponivel: true, executar: () => this.layout.alternar('scripts') },
     { id: 'containers-painel', tecla: 'h', rotulo: 'containers (painel)', disponivel: true, executar: () => this.layout.alternar('containers') },
     { id: 'containers', tecla: 'D', rotulo: 'containers e o mapa (Docker)', disponivel: true, executar: () => this.alternarContainers() },
+    { id: 'docker-servidor', tecla: '@', rotulo: 'Docker: trocar de servidor (local ou VPS por SSH)', disponivel: true, executar: () => this.docker.escolhendo.set(true) },
     { id: 'todo', tecla: 'T', rotulo: 'TODO (cards ligados ao código, regras e containers)', disponivel: true, executar: () => this.todo.alternar() },
     { id: 'entender', tecla: 'A', rotulo: 'entender o sistema (arquitetura, regras, caminho)', disponivel: true, executar: () => this.entender.alternar() },
     { id: 'testes', tecla: 'E', rotulo: 'testes: rodar, resultado e cobertura das regras', disponivel: true, executar: () => this.testes.alternar() },
@@ -389,7 +392,7 @@ export class AtalhosService {
     const soCtrl = ctrl && !e.shiftKey && !e.altKey;
     // Dentro de uma busca, Ctrl+P/Ctrl+N navegam; no terminal, Ctrl+P/Ctrl+F são do shell.
     // A janela do Vim só mostra texto: os atalhos diretos continuam valendo com ela aberta.
-    const modalAberto = this.projetos.janela() || this.recentes.aberto() || this.arquivos.aberto() || this.completar.perguntando() || !!this.mensagens.aberta() || !!this.loginEndpoints.pedido() || this.busca.aberta() || this.buscaProjeto.aberta() || !!this.escolha.pedido() || this.commit.aberta() || this.githubForm.aberta() || !!this.banco.editando() || !!this.servidor.editando() || this.revisao.aberta() || this.pontos.janela() !== null || this.novoProjeto.aberta() || !!this.execucao.editandoOpcoes();
+    const modalAberto = this.projetos.janela() || this.recentes.aberto() || this.arquivos.aberto() || this.completar.perguntando() || !!this.mensagens.aberta() || !!this.loginEndpoints.pedido() || this.busca.aberta() || this.buscaProjeto.aberta() || !!this.escolha.pedido() || this.commit.aberta() || this.githubForm.aberta() || !!this.banco.editando() || !!this.servidor.editando() || this.revisao.aberta() || this.pontos.janela() !== null || this.novoProjeto.aberta() || !!this.execucao.editandoOpcoes() || this.docker.escolhendo();
     const janelaAberta = modalAberto || this.vimAjuda.aberta();
     const livre = !janelaAberta && !this.noTerminal(e.target);
 

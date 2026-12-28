@@ -19,6 +19,9 @@ const NIVEL = { erro: 'ERROR', aviso: 'WARN ', info: 'INFO ', debug: 'DEBUG' } a
     <section class="painel scripts" aria-label="Containers">
       <div class="servidor-faixa">
         <span class="rotulo">CONTAINERS</span>
+        <button class="docker-servidor-chip pequeno" [attr.data-ambiente]="d.servidor()?.ambiente ?? 'local'" (click)="d.escolhendo.set(true)" title="trocar de servidor (H)">
+          @if (d.servidor(); as s) { <span class="docker-servidor-marca">◆</span><b>{{ s.nome }}</b> } @else { <b>local</b> }<kbd>H</kbd>
+        </button>
         @if (d.composeDoProjeto(); as c) { <span class="suave">compose {{ c }}</span> }
         @if (d.versao()) {
           <span class="git-mais">● {{ d.rodando().length }} rodando</span>
@@ -28,7 +31,7 @@ const NIVEL = { erro: 'ERROR', aviso: 'WARN ', info: 'INFO ', debug: 'DEBUG' } a
         }
         @if (d.ocupado(); as o) { <span class="aviso-texto">{{ o }}…</span> }
         <span class="espaco"></span>
-        <button class="botao" (click)="d.compose('up')">▲ up <kbd>u</kbd></button>
+        @if (!d.remoto()) { <button class="botao" (click)="d.compose('up')">▲ up <kbd>u</kbd></button> }
         @if (d.atual(); as c) {
           <button class="botao" [class.perigo]="c.estado === 'running'" (click)="d.iniciarOuParar(c.nome)">{{ c.estado === 'running' ? '■ parar' : '▶ iniciar' }} <kbd>s</kbd></button>
           <button class="botao" (click)="d.abrirTerminal(c.nome)">&gt;_ terminal <kbd>t</kbd></button>
@@ -132,6 +135,9 @@ export class ContainersPainelComponent {
         break;
       case 'u':
         void this.d.compose('up');
+        break;
+      case 'H':
+        this.d.escolhendo.set(true);
         break;
       case 'Enter':
       case 'm':

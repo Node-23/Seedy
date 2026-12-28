@@ -108,6 +108,8 @@ const NOMES_MODO: Record<string, string> = {
           <span><span class="tecla">b</span> ligar ao banco</span> <span><span class="tecla">m</span> mapa</span> <span><span class="tecla">esc</span> editor</span>
         </span>
         <span class="espaco"></span>
+        <span class="segmento com-divisa-esq"><span class="destaque-texto">H</span>&nbsp;servidor</span>
+        @if (docker.servidor(); as s) { <span class="segmento com-divisa-esq docker-servidor-status" [attr.data-ambiente]="s.ambiente">◆ {{ s.nome }}{{ s.ambiente === 'producao' ? ' · produção' : s.ambiente === 'homolog' ? ' · homolog' : '' }}</span> }
         @if (docker.versao()) { <span class="segmento com-divisa-esq git-mais">● {{ docker.rodando().length }} rodando</span> }
         @if (docker.composeDoProjeto(); as c) { <span class="segmento com-divisa-esq suave">compose {{ c }}</span> }
       } @else if (layout.tela() === 'jvm') {
@@ -193,7 +195,7 @@ const NOMES_MODO: Record<string, string> = {
       }
       <sd-limites-uso />
       @if (docker.visivel() && docker.versao()) {
-        <span class="segmento com-divisa-esq servidor-status" data-fase="rodando">● docker {{ docker.rodando().length }}</span>
+        <span class="segmento com-divisa-esq servidor-status" data-fase="rodando">● docker{{ docker.servidor() ? ' ' + docker.servidor()!.nome : '' }} {{ docker.rodando().length }}</span>
       }
       @for (e of scripts.rodando(); track e.nome) {
         <span class="segmento com-divisa-esq servidor-status" data-fase="rodando">● npm {{ e.nome === '__install__' ? 'install' : e.nome }}{{ portaDe(e.url) }}</span>

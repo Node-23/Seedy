@@ -43,7 +43,8 @@ fn comando_ssh() -> Command {
 
 impl Tunel {
     /// Abre `127.0.0.1:<porta livre>` → `host:porta` vistos de dentro de `alvo`.
-    pub fn abrir(alvo: &str, host: &str, porta: u16) -> Result<Self, String> {
+    /// `porta_ssh` diferente de 22 vai como `-p` (senão vale a do ~/.ssh/config).
+    pub fn abrir(alvo: &str, porta_ssh: u16, host: &str, porta: u16) -> Result<Self, String> {
         if alvo.starts_with('-') || host.starts_with('-') {
             return Err("destino SSH inválido".into());
         }
@@ -64,9 +65,9 @@ impl Tunel {
                 "ConnectTimeout=15",
                 "-o",
                 "ServerAliveInterval=30",
-                "--",
-                alvo,
             ])
+            .args(if porta_ssh != 22 { vec!["-p".to_string(), porta_ssh.to_string()] } else { vec![] })
+            .args(["--", alvo])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
@@ -400,6 +401,6 @@ mod testes {
 
     #[test]
     fn recusa_destino_que_parece_opcao() {
-        assert!(Tunel::abrir("-oProxyCommand=x", "localhost", 5432).is_err());
+        assert!(Tunel::abrir("-oProxyCommand=x", 22, "localhost", 5432).is_err());
     }
 }

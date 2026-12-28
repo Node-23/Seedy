@@ -768,13 +768,14 @@ export class FerramentasService {
 
   private async containerLogs(nome: string, ultimas: number): Promise<string> {
     const n = Math.max(1, Math.min(1000, ultimas));
-    const r = await this.tarefa(['docker', 'logs', '--tail', String(n), '--timestamps', nome], 30);
+    const r = await this.tarefa(this.dockerSvc().comando('logs', '--tail', String(n), '--timestamps', nome), 30);
     return r.codigo ? `docker logs falhou (código ${r.codigo}):\n${cortar(r.saida)}` : cortar(r.saida) || 'sem linhas';
   }
 
   private async compose(acao: string): Promise<string> {
     if (acao !== 'up' && acao !== 'down') throw new Error('acao: up ou down');
     const d = this.dockerSvc();
+    if (d.remoto()) throw new Error(`o Docker em uso é o do servidor ${d.servidor()?.nome}; compose up/down só no Docker desta máquina`);
     const detalhe = acao === 'down' ? 'para e remove os containers do compose (os volumes ficam)' : 'docker compose up -d';
     if (!(await this.autorizar(acao === 'down' ? 'A IA QUER DERRUBAR O COMPOSE' : 'A IA QUER SUBIR O COMPOSE', acao === 'down' ? 'Derrubar' : 'Subir', detalhe, acao === 'down'))) {
       return 'o usuário recusou; nada foi feito';

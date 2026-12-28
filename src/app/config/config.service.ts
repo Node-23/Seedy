@@ -47,8 +47,19 @@ export interface Config {
   atualizacao?: { verificar?: boolean };
   /** Barra de ícones: ordem dos botões (arraste para reorganizar). */
   barra?: { ordem?: string[] };
+  /** Docker de outros servidores por SSH (mockups 66 e 67). `atual`: nome do servidor em uso; ausente = local. Só vale no seedy.json global. */
+  docker?: { servidores?: ServidorDocker[]; atual?: string | null };
   /** Disposições do layout (gravadas pelo próprio Seedy ao editar o layout). */
   layout?: unknown;
+}
+
+/** Um servidor com Docker, alcançado pelo ssh do sistema (chaves e ~/.ssh/config). */
+export interface ServidorDocker {
+  nome: string;
+  /** `usuario@servidor` ou um Host do ~/.ssh/config. */
+  destino: string;
+  porta: number;
+  ambiente: 'local' | 'homolog' | 'producao';
 }
 
 export const CONFIG_PADRAO = padrao as unknown as Config;
@@ -84,6 +95,8 @@ export class ConfigService {
 
   /** A parte `ia` sem o que o projeto aberto sobrepõe. */
   readonly iaGlobal = computed<Config['ia']>(() => mesclar(CONFIG_PADRAO, this.global()).ia);
+  /** Servidores do Docker (só no seedy.json global: o destino SSH é da máquina, não do projeto). */
+  readonly dockerGlobal = computed<NonNullable<Config['docker']>>(() => mesclar(CONFIG_PADRAO, this.global()).docker ?? {});
 
   constructor() {
     effect(() => {

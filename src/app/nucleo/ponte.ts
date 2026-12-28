@@ -1053,12 +1053,13 @@ export const ponte = {
   },
 
   /** Fase 8 — Containers: o CLI do Docker (listar, tráfego entre containers, uso, ações). */
+  /** `host`: null = o Docker desta máquina; `ssh://usuario@servidor[:porta]` = o de um servidor por SSH. */
   docker: {
-    versao: () => invoke<string>('docker_versao'),
-    listar: async (): Promise<ContainerDocker[]> => (noApp() ? invoke<ContainerDocker[]>('docker_listar') : []),
-    trafego: async (): Promise<TrafegoDocker[]> => (noApp() ? invoke<TrafegoDocker[]>('docker_trafego') : []),
-    uso: async (): Promise<{ nome: string; cpu: string; memoria: string }[]> => (noApp() ? invoke('docker_uso') : []),
-    acao: (nome: string, acao: 'start' | 'stop' | 'restart') => invoke<void>('docker_acao', { nome, acao }),
+    versao: (host: string | null = null) => invoke<string>('docker_versao', { host }),
+    listar: async (host: string | null = null): Promise<ContainerDocker[]> => (noApp() ? invoke<ContainerDocker[]>('docker_listar', { host }) : []),
+    trafego: async (host: string | null = null): Promise<TrafegoDocker[]> => (noApp() ? invoke<TrafegoDocker[]>('docker_trafego', { host }) : []),
+    uso: async (host: string | null = null): Promise<{ nome: string; cpu: string; memoria: string }[]> => (noApp() ? invoke('docker_uso', { host }) : []),
+    acao: (nome: string, acao: 'start' | 'stop' | 'restart', host: string | null = null) => invoke<void>('docker_acao', { host, nome, acao }),
   },
 
   /** Fase 9 — Entender o sistema: lê o código (Spring, Jakarta, Angular) e devolve componentes, chamadas e regras. */

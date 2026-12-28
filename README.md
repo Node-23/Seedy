@@ -81,7 +81,8 @@ a timeline and the files of each commit (by commit or grouped by day).
   clone, open pull requests and issues.
 - **Servers**: JBoss/WildFly and Tomcat, with deploy, hot swap, log and debugging.
 - **Debugger** for Java and the web, with conditional breakpoints, variables and console.
-- **Containers**: the project's containers, the map of who talks to whom, logs and terminal.
+- **Containers**: the project's containers, the map of who talks to whom, logs and terminal, on
+  this machine or on a server (VPS) over SSH, using your own SSH keys.
 - **HTTP requests**: saved requests in `.seedy/requisicoes.http` (the `.http` format), sent to your
   local application, plus the Spring endpoints read from the code. The AI can create and send them for
   you.
