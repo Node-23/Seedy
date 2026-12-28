@@ -9,6 +9,7 @@ import { TodoService } from './todo.service';
 import { TestesService } from '../testes/testes.service';
 import { JvmService } from '../jvm/jvm.service';
 import { AgentesService } from '../agentes/agentes.service';
+import { FilmeService } from '../filme/filme.service';
 import { EndpointsService } from '../endpoints/endpoints.service';
 import { BookmarksService } from '../editor/bookmarks.service';
 import { ConfigService } from '../config/config.service';
@@ -78,6 +79,9 @@ import { ConfiguracoesService } from '../config/configuracoes.service';
         @if (agentes.contagem().esperando) { <span class="icone-contador erro">{{ agentes.contagem().esperando }}</span> }
         @else if (agentes.contagem().pronto) { <span class="icone-contador">{{ agentes.contagem().pronto }}</span> }
       </button>
+      <button class="icone-lateral" data-id="filme" [style.order]="o('filme')" (pointerdown)="arrastar($event, 'filme')" [class.ativo]="layout.tela() === 'filme'" title="Histórico em filme (Alt+Shift+9)" (click)="filme.alternar()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M10 9.5v5l4-2.5z" /><path d="M3 9h2M3 15h2M19 9h2M19 15h2" /></svg>
+      </button>
       <button class="icone-lateral" data-id="endpoints" [style.order]="o('endpoints')" (pointerdown)="arrastar($event, 'endpoints')" [class.ativo]="layout.tela() === 'endpoints'" title="Requisições HTTP (Alt+Shift+E)" (click)="endpoints.alternar()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9z" /></svg>
       </button>
@@ -107,6 +111,7 @@ export class BarraIconesComponent {
   protected readonly testes = inject(TestesService);
   protected readonly jvm = inject(JvmService);
   protected readonly agentes = inject(AgentesService);
+  protected readonly filme = inject(FilmeService);
   protected readonly endpoints = inject(EndpointsService);
   private readonly editor = inject(EditorService);
   private readonly config = inject(ConfigService);
@@ -193,7 +198,7 @@ export class BarraIconesComponent {
 }
 
 /** Ordem de fábrica (o debug logo abaixo dos arquivos). */
-export const ORDEM_PADRAO = ['arquivos', 'debug', 'buscar', 'git', 'todo', 'bookmarks', 'divisa', 'terminal', 'servidor', 'scripts', 'banco', 'containers', 'entender', 'testes', 'jvm', 'agentes', 'endpoints'];
+export const ORDEM_PADRAO = ['arquivos', 'debug', 'buscar', 'git', 'todo', 'bookmarks', 'divisa', 'terminal', 'servidor', 'scripts', 'banco', 'containers', 'entender', 'testes', 'jvm', 'agentes', 'filme', 'endpoints'];
 
 /** A ordem do seedy.json; botões que ela não cita (de versões novas) entram nas suas posições de fábrica. */
 function ordemCompleta(salva: string[] | undefined): string[] {

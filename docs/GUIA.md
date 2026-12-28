@@ -514,6 +514,7 @@ src/                         interface (Angular)
   app/jvm/                   tela da JVM rodando: threads, deadlock, memória, fotos para comparar e perfil (JFR)
   app/agentes/               agentes de IA em paralelo, cada um num git worktree: conversa, diff, juntar, descartar
   app/duplicado/             código duplicado: lista de trechos repetidos e os dois lugares lado a lado
+  app/filme/                 histórico em filme: monta as linhas das branches do git log e anima no canvas
   app/escolha/               janela de escolha (uma ou várias opções), usada por quem precisa perguntar
   app/teclado/               atalhos
   styles.css                 todo o visual (só usa as variáveis do tema)

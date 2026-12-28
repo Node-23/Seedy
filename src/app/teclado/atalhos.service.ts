@@ -43,6 +43,7 @@ import { CoberturaService } from '../cobertura/cobertura.service';
 import { JvmService } from '../jvm/jvm.service';
 import { AgentesService } from '../agentes/agentes.service';
 import { DuplicadoService } from '../duplicado/duplicado.service';
+import { FilmeService } from '../filme/filme.service';
 import { EndpointsService } from '../endpoints/endpoints.service';
 import { AtualizacaoService } from '../atualizacao/atualizacao.service';
 import { VimAjudaService } from '../vim/vim-ajuda.component';
@@ -74,6 +75,7 @@ export const ACORDES_PADRAO: Record<string, string> = {
   jvm: 'alt+shift+i',
   agentes: 'alt+shift+w',
   duplicado: 'alt+shift+x',
+  filme: 'alt+shift+9',
   endpoints: 'alt+shift+e',
   vim: 'alt+shift+v',
   atualizar: 'alt+shift+u',
@@ -183,6 +185,7 @@ export class AtalhosService {
   private readonly jvm = inject(JvmService);
   private readonly agentes = inject(AgentesService);
   private readonly duplicado = inject(DuplicadoService);
+  private readonly filme = inject(FilmeService);
   private readonly endpoints = inject(EndpointsService);
   private readonly atualizacao = inject(AtualizacaoService);
   private readonly vimAjuda = inject(VimAjudaService);
@@ -279,6 +282,7 @@ export class AtalhosService {
     { id: 'jvm', tecla: '#', rotulo: 'JVM rodando: threads, deadlock, memória e perfil', disponivel: true, executar: () => void this.jvm.alternar() },
     { id: 'agentes', tecla: '&', rotulo: 'agentes de IA em paralelo (cada um num worktree)', disponivel: true, executar: () => this.agentes.alternar() },
     { id: 'duplicado', tecla: '=', rotulo: 'código duplicado no projeto', disponivel: true, executar: () => void this.duplicado.alternar() },
+    { id: 'filme', tecla: '~', rotulo: 'histórico em filme (os commits passando, branch a branch)', disponivel: true, executar: () => void this.filme.alternar() },
     { id: 'problemas', tecla: 'X', rotulo: 'problemas do projeto (erros e avisos)', disponivel: true, executar: () => this.layout.alternar('problemas') },
     { id: 'proximo-problema', tecla: 'K', rotulo: 'ir para o próximo erro', disponivel: true, executar: () => void this.problemas.proximo(1) },
     { id: 'rodar-no-cursor', tecla: 'Z', rotulo: 'rodar o teste ou a main do cursor', disponivel: true, executar: () => void this.margem.noCursor(false) },

@@ -338,6 +338,73 @@ export const exemplo = {
   },
 
   /** Os trechos repetidos do projeto de exemplo (mockup 62). */
+  /** Um histórico de git inventado (formato do filme), com develop, features, releases e hotfixes. */
+  logDoFilme(): string {
+    let semente = 7;
+    const sorte = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
+    const autores = ['matheus', 'ana', 'rafa', 'bia', 'lucas'];
+    const assuntos = ['reserva com prazo', 'tela de check-in', 'QR code da banca', 'cliente do gateway', 'estorno no cancelamento', 'testes da reserva',
+      'paginação em GET /feiras', 'mapa das bancas', 'filtro por bairro', 'login com Google', 'cache das feiras', 'relatório do feirante',
+      'corrige fuso horário', 'valida CPF', 'migração V12 da banca', 'ajusta layout do card', 'refatora PagamentoService', 'log das reservas'];
+    const lista: { hash: string; pais: string[]; autor: string; data: number; msg: string; refs: string[] }[] = [];
+    let t = Date.UTC(2023, 2, 6, 12) / 1000;
+    let n = 0;
+    const novo = (pais: string[], msg: string) => {
+      t += Math.floor(3600 * (4 + sorte() * 150));
+      const hash = (0x1000000 + n++ * 7919).toString(16).padStart(8, '0') + (n * 104729).toString(16).padStart(32, '0');
+      lista.push({ hash: hash.slice(0, 40), pais, autor: autores[Math.floor(sorte() * autores.length)], data: t, msg, refs: [] });
+      return hash.slice(0, 40);
+    };
+    let master = novo([], 'primeiro commit');
+    let develop = novo([master], 'estrutura do Spring Boot');
+    let versao = 0;
+    for (let ciclo = 0; ciclo < 14; ciclo++) {
+      const features: { nome: string; ponta: string; falta: number }[] = [];
+      for (let k = 0; k < 1 + Math.floor(sorte() * 3); k++) {
+        const nome = `feature/${assuntos[Math.floor(sorte() * assuntos.length)].split(' ')[0].toLowerCase()}-${ciclo}${k}`;
+        features.push({ nome, ponta: develop, falta: 2 + Math.floor(sorte() * 5) });
+      }
+      while (features.some((f) => f.falta > 0)) {
+        for (const f of features) {
+          if (f.falta <= 0) continue;
+          f.ponta = novo([f.ponta], assuntos[Math.floor(sorte() * assuntos.length)]);
+          if (--f.falta === 0) develop = novo([develop, f.ponta], `Merge branch '${f.nome}' into develop`);
+        }
+        if (sorte() < 0.3) develop = novo([develop], assuntos[Math.floor(sorte() * assuntos.length)]);
+      }
+      if (ciclo % 3 === 2) {
+        const h = novo([master], 'corrige a taxa arredondada');
+        master = novo([master, h], `Merge branch 'hotfix/taxa-${ciclo}'`);
+        develop = novo([develop, master], "Merge branch 'master' into develop");
+      }
+      if (ciclo % 2 === 1) {
+        versao++;
+        master = novo([master, develop], `Merge branch 'develop'\n\nversão 1.${versao}.0`);
+        lista.at(-1)!.refs.push(`tag: v1.${versao}.0`);
+      }
+    }
+    const pagamento = novo([develop], 'PagamentoService');
+    const checkin = novo([develop], 'tela de check-in');
+    const pg2 = novo([pagamento], 'cliente do gateway');
+    lista.find((c) => c.hash === pg2)!.refs.push('feature/pagamento');
+    lista.find((c) => c.hash === checkin)!.refs.push('feature/checkin');
+    lista.find((c) => c.hash === develop)!.refs.push('develop', 'origin/develop');
+    lista.find((c) => c.hash === master)!.refs.push('HEAD -> master', 'origin/master');
+    return lista.map((c) => `\x1e${c.hash}\x1f${c.pais.join(' ')}\x1f${c.autor}\x1f${c.data}\x1f${c.refs.join(', ')}\x1f${c.msg}\n`).join('');
+  },
+
+  /** Arquivos de um commit do histórico inventado. */
+  arquivosDoCommit(hash: string): { relativo: string; letra: string; mais: number; menos: number }[] {
+    const nomes = ['ReservaService.java', 'PagamentoService.java', 'GatewayCliente.java', 'BancaController.java', 'feira-lista.component.ts', 'V12__banca.sql', 'ReservaServiceTest.java'];
+    const k = parseInt(hash.slice(0, 6), 16);
+    return Array.from({ length: 1 + (k % 4) }, (_, i) => ({
+      relativo: 'src/main/java/br/com/feirinhaverde/' + nomes[(k + i * 3) % nomes.length],
+      letra: (k + i) % 5 === 0 ? 'A' : 'M',
+      mais: ((k >> i) % 90) + 1,
+      menos: (k >> (i + 2)) % 30,
+    }));
+  },
+
   duplicados(): Duplicados {
     const oc = (rel: string, marca: string, n: number) => {
       const linhas = ARQUIVOS[rel].split('\n');

@@ -8,6 +8,7 @@
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 import { listen, UnlistenFn } from '@tauri-apps/api/event';
 import { exemplo, RAIZ_EXEMPLO } from './exemplo';
+import { FORMATO as FORMATO_DO_FILME } from '../filme/filme';
 import type { OpcoesTexto } from '../busca/texto';
 
 export const noApp = (): boolean => isTauri();
@@ -542,6 +543,14 @@ export interface OcorrenciaDuplicada {
 }
 
 /** Um trecho repetido e os lugares onde aparece. */
+/** Um arquivo mudado num commit (histórico em filme). */
+export interface ArquivoDoFilme {
+  relativo: string;
+  letra: string;
+  mais: number;
+  menos: number;
+}
+
 export interface GrupoDuplicado {
   linhas: number;
   ocorrencias: OcorrenciaDuplicada[];
@@ -737,6 +746,39 @@ export const ponte = {
   /** Trechos de código repetidos no projeto (Java, Kotlin, TS e JS, sem os testes). */
   async duplicados(raiz: string): Promise<Duplicados> {
     return noApp() ? invoke<Duplicados>('duplicados_achar', { raiz }) : new Promise((ok) => setTimeout(() => ok(exemplo.duplicados()), 600));
+  },
+
+  /** Histórico em filme: o log e os arquivos de cada commit. */
+  filme: {
+    /** Os últimos `limite` commits no formato do filme, do mais antigo ao mais novo. */
+    async log(raiz: string, todas: boolean, limite: number): Promise<string> {
+      if (!noApp()) return new Promise((ok) => setTimeout(() => ok(exemplo.logDoFilme()), 300));
+      const quais = todas ? ['--branches', '--remotes', '--tags', 'HEAD'] : ['HEAD'];
+      const r = await ponte.git(raiz, ['log', ...quais, '--topo-order', '--reverse', `-n${limite}`, FORMATO_DO_FILME]);
+      if (r.codigo !== 0) throw new Error((r.erro || r.saida).trim().split('\n')[0] || 'não consegui ler o histórico');
+      return r.saida;
+    },
+
+    /** Arquivos que o commit mudou, contra o primeiro pai (o commit raiz, contra nada). */
+    async arquivos(raiz: string, hash: string, pai: string | null): Promise<ArquivoDoFilme[]> {
+      if (!noApp()) return exemplo.arquivosDoCommit(hash);
+      const contra = pai ? ['diff', '-M', pai, hash] : ['show', '-M', '--format=', '--root', hash];
+      const [num, st] = await Promise.all([ponte.git(raiz, [...contra, '--numstat']), ponte.git(raiz, [...contra, '--name-status'])]);
+      const letras = new Map<string, string>();
+      for (const l of st.saida.split(/\r?\n/).filter(Boolean)) {
+        const partes = l.split('\t');
+        letras.set(partes.at(-1)!, partes[0][0]);
+      }
+      return num.saida
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .map((l) => {
+          const [mais, menos, ...nome] = l.split('\t');
+          const bruto = nome.join('\t');
+          const relativo = bruto.includes('=>') ? bruto.replace(/\{([^}]*) => ([^}]*)\}/, '$2').replace(/^.* => /, '') : bruto;
+          return { relativo, letra: letras.get(relativo) ?? 'M', mais: Number(mais) || 0, menos: Number(menos) || 0 };
+        });
+    },
   },
 
   /** Pasta das cópias (worktrees) dos agentes de IA deste projeto. */

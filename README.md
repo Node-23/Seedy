@@ -70,6 +70,8 @@ and shows the hottest methods (your code highlighted), who calls them and who al
 
 A duplicate-code screen finds blocks of 6+ lines repeated across Java, Kotlin, TS and JS (even with
 renamed variables), side by side with what differs, and asks the AI to extract the common code.
+The history film replays the project's commits as an animation, branch by branch, with merges,
+a timeline and the files of each commit (by commit or grouped by day).
 
 ![Tests screen with a detailed failure](docs/prints/testes.png)
 
@@ -108,6 +110,7 @@ changed.
 | `Alt+Shift+T` | tests |
 | `Alt+Shift+W` | parallel AI agents |
 | `Alt+Shift+X` | duplicate code |
+| `Alt+Shift+9` | history film |
 | `Alt+A` | AI panel |
 | `Alt+↑` / `Alt+↓` | add a cursor above / below |
 | `Alt+click` | add or remove a cursor (`Esc` goes back to one) |

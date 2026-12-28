@@ -11,7 +11,7 @@ import { ConfigService } from '../config/config.service';
  */
 export type IdPainel = 'arquivos' | 'conexoes' | 'terminal' | 'servidor' | 'scripts' | 'containers' | 'problemas' | 'cobertura' | 'ia';
 /** Tela que ocupa a área principal: o editor (com os painéis) ou uma tela cheia. */
-export type Tela = 'editor' | 'git' | 'merge' | 'debug' | 'containers' | 'entender' | 'config' | 'testes' | 'endpoints' | 'historico' | 'historico-git' | 'jvm' | 'agentes' | 'duplicado';
+export type Tela = 'editor' | 'git' | 'merge' | 'debug' | 'containers' | 'entender' | 'config' | 'testes' | 'endpoints' | 'historico' | 'historico-git' | 'jvm' | 'agentes' | 'duplicado' | 'filme';
 export type Regiao = 'esquerda' | 'inferior' | 'direita';
 
 export interface Painel {

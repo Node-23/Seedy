@@ -2635,7 +2635,7 @@ sd-requisicoes-salvas, sd-modos-requisicao { display: contents; }
 
 /* ---------- JVM: threads e memória (mockups 58 e 59) ---------- */
 
-.barra-status .modo[data-modo="jvm"], .barra-status .modo[data-modo="agentes"] { background: var(--destaque); }
+.barra-status .modo[data-modo="jvm"], .barra-status .modo[data-modo="agentes"], .barra-status .modo[data-modo="filme"] { background: var(--destaque); }
 .barra-status .modo[data-modo="duplicado"] { background: var(--aviso); }
 .jvm-tela { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--espaco); outline: none; }
 .jvm-topo { gap: 12px; }
@@ -2727,6 +2727,49 @@ sd-requisicoes-salvas, sd-modos-requisicao { display: contents; }
 .duplicado-lista .git-detalhe-acoes { gap: 8px; padding: 10px; }
 .duplicado-lista .git-detalhe-acoes .botao { flex: 1 1 0; min-width: 0; justify-content: center; font-size: 11.5px; gap: 6px; white-space: nowrap; padding: 0 6px; }
 .duplicado-lista .problemas-rodape { flex-wrap: nowrap; gap: 14px; overflow: hidden; }
+
+/* histórico em filme (mockup 63) */
+.filme-tela { flex: 1; min-width: 0; min-height: 0; display: flex; gap: var(--espaco); outline: none; }
+.filme-esquerda { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--espaco); }
+.filme-controles { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 10px; height: 52px; flex-shrink: 0; padding: 0 12px; overflow: hidden; }
+.filme-controles > * { flex-shrink: 0; }
+.filme-controles .botao { height: 32px; font-size: 12px; gap: 8px; white-space: nowrap; }
+.filme-controles .botao.ligado { background: var(--destaque); color: var(--texto-sobre-destaque); }
+.filme-controles .botao.ligado kbd { background: var(--texto-sobre-destaque); color: var(--destaque); }
+.filme-velocidade { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: var(--raio-pequeno); border: var(--espessura-borda) solid var(--borda); background: var(--fundo); font-size: 12px; white-space: nowrap; }
+.filme-velocidade kbd { cursor: pointer; }
+.filme-palco { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; }
+.filme-palco canvas { position: absolute; inset: 0; display: block; cursor: grab; font-family: var(--fonte-interface); }
+.filme-palco canvas:active { cursor: grabbing; }
+.filme-aviso { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; pointer-events: none; }
+.filme-linha-tempo { flex: 0 0 auto; height: 66px; justify-content: center; gap: 6px; padding: 0 16px; }
+.filme-barras { display: flex; align-items: flex-end; gap: 2px; height: 26px; position: relative; cursor: pointer; }
+.filme-barras b { flex: 1; background: var(--selecao); border-radius: 2px 2px 0 0; }
+.filme-barras b.ja { background: color-mix(in srgb, var(--destaque) 45%, var(--selecao)); }
+.filme-cabeca { position: absolute; top: -6px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--destaque); pointer-events: none; }
+.filme-cabeca::before { content: ''; position: absolute; top: -5px; left: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--destaque); border: var(--espessura-borda) solid var(--borda); }
+.filme-datas { display: flex; font-size: 11px; white-space: nowrap; }
+.filme-datas .espaco { flex: 1; }
+.filme-lateral { flex: 0 0 340px; min-height: 0; }
+.filme-truncado { font-size: 11px; }
+.filme-sec { padding: 10px 14px; border-bottom: var(--espessura-borda) solid var(--borda); font-size: 12px; line-height: 1.6; }
+.filme-mensagem { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 160px; overflow: auto; flex-shrink: 0; }
+.filme-refs { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.filme-refs .git-ref { color: var(--destaque); }
+.filme-arquivos { display: flex; flex-direction: column; gap: 2px; }
+.filme-arquivos .rotulo { margin-bottom: 4px; }
+.filme-arquivo { display: flex; gap: 8px; font-size: 11.5px; white-space: nowrap; padding: 0 4px; margin: 0 -4px; border-radius: 4px; cursor: pointer; }
+.filme-arquivo.sel { background: var(--selecao); }
+.filme-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.filme-ramos { flex: 1; min-height: 0; overflow: auto; padding: 8px 0; }
+.filme-ramo { display: grid; grid-template-columns: minmax(0, 1fr) 58px 34px 60px; gap: 4px; font-size: 11.5px; padding: 3px 14px; white-space: nowrap; }
+.filme-ramo > span:not(:first-child) { text-align: right; }
+.filme-ramo.cab { color: var(--texto-suave); font-size: 10.5px; letter-spacing: .08em; }
+.filme-ramo.on { background: var(--selecao); }
+.filme-ramo-nome { overflow: hidden; text-overflow: ellipsis; }
+.filme-ramo-nome i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; }
+.filme-lateral .git-detalhe-acoes { border-top: var(--espessura-borda) solid var(--borda); }
+.filme-lateral .git-detalhe-acoes .botao { font-size: 12px; gap: 8px; white-space: nowrap; }
 
 /* agentes em paralelo (mockup 61) */
 .agentes-tela { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--espaco); outline: none; }

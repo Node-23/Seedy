@@ -192,6 +192,9 @@ então funciona logo ao abrir o projeto e junta o front e o back no mesmo grafo:
 - ✅ Código duplicado (mockup 62, `Alt+Shift+X` ou `␣ =`): trechos de 6+ linhas repetidos em
   Java, Kotlin, TS e JS (nomes de variáveis ignorados, testes de fora), lado a lado com o que muda
   em amarelo; a IA extrai o código comum
+- ✅ Histórico em filme (mockup 63, `Alt+Shift+9` ou `␣ ~`): os commits entrando um a um, cada
+  branch na sua linha, merges e saídas em curva, velocidade, modo por dia, linha do tempo e os
+  arquivos de cada commit (ver no Git, diff). Lê até os últimos 5.000 commits
 - Falta: a IA testada com a chave
 
 ## Depois
@@ -213,4 +216,6 @@ então funciona logo ao abrir o projeto e junta o front e o back no mesmo grafo:
   Angular (`ng new`); falta testar o Angular com um Node atual
 - ✅ Argumentos do programa, variáveis de ambiente e opções da JVM por configuração de execução
   (Alt+Shift+F10 → ⚙), em `.seedy/execucao.json`; o servidor usa as do perfil dele
-- Completação inline de código (texto fantasma) sem custo: modelo pequeno local (Qwen2.5-Coder 1.5B via Ollama ou llama.cpp baixado pelo Seedy), `ia.completar` no `seedy.json`; mockup primeiro
+- ✅ Completar código enquanto digita (texto fantasma, mockups 37 a 39): modelo pequeno local
+  (Qwen2.5-Coder 1.5B pelo llama.cpp baixado pelo Seedy) ou a API, `ia.completar` no `seedy.json`
+  global. Falta: testar o modo API, no Linux e em uso longo; aproveitar o Ollama de quem já tem

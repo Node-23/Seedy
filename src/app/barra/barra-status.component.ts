@@ -2,6 +2,7 @@ import { MenuService } from '../menu/menu.service';
 import { JvmService } from '../jvm/jvm.service';
 import { AgentesService } from '../agentes/agentes.service';
 import { DuplicadoService } from '../duplicado/duplicado.service';
+import { FilmeService } from '../filme/filme.service';
 import { CoberturaService, porcento } from '../cobertura/cobertura.service';
 import { AnexosService } from '../ia/anexos.service';
 import { EndpointsService } from '../endpoints/endpoints.service';
@@ -133,6 +134,15 @@ const NOMES_MODO: Record<string, string> = {
         <span class="espaco"></span>
         @if (duplicado.grupos().length) { <span class="segmento com-divisa-esq aviso-texto">⧉ {{ duplicado.grupos().length }} duplicados</span> }
         <span class="segmento com-divisa-esq">Alt+Shift+X</span>
+      } @else if (layout.tela() === 'filme') {
+        <span class="segmento dicas-merge">
+          <span><span class="tecla">espaço</span> pausar</span> <span><span class="tecla">← →</span> commit</span>
+          <span><span class="tecla">[ ]</span> dia</span> <span><span class="tecla">− +</span> velocidade</span>
+          <span><span class="tecla">0 $</span> início/fim</span> <span><span class="tecla">esc</span> editor</span>
+        </span>
+        <span class="espaco"></span>
+        @if (filme.filme()?.todas === false) { <span class="segmento com-divisa-esq">só a branch atual</span> }
+        <span class="segmento com-divisa-esq">Alt+Shift+9</span>
       } @else if (layout.tela() === 'debug') {
         <span class="segmento dicas-merge">
           <span><span class="tecla">F9</span> continuar</span> <span><span class="tecla">F8</span> passar</span>
@@ -306,6 +316,7 @@ export class BarraStatusComponent {
   protected readonly jvm = inject(JvmService);
   protected readonly agentes = inject(AgentesService);
   protected readonly duplicado = inject(DuplicadoService);
+  protected readonly filme = inject(FilmeService);
   protected readonly cobertura = inject(CoberturaService);
   protected readonly pctCobertura = porcento;
   /** "47 min" desde que a JVM subiu (o uptime lido + o tempo desde a leitura). */
@@ -317,10 +328,10 @@ export class BarraStatusComponent {
   }
 
   protected readonly modoDaTela = computed(() =>
-    this.todo.aberto() ? 'todo' : this.layout.tela().startsWith('historico') ? 'git' : this.layout.tela() === 'git' ? 'git' : this.layout.tela() === 'merge' ? 'merge' : this.layout.tela() === 'debug' ? 'debug' : this.layout.tela() === 'containers' ? 'docker' : this.layout.tela() === 'entender' ? 'entender' : this.layout.tela() === 'config' ? 'entender' : this.layout.tela() === 'testes' ? 'testes' : this.layout.tela() === 'endpoints' ? 'testes' : this.layout.tela() === 'jvm' ? 'jvm' : this.layout.tela() === 'agentes' ? 'agentes' : this.layout.tela() === 'duplicado' ? 'duplicado' : this.buscando() ? 'busca' : this.editor.modo(),
+    this.todo.aberto() ? 'todo' : this.layout.tela().startsWith('historico') ? 'git' : this.layout.tela() === 'git' ? 'git' : this.layout.tela() === 'merge' ? 'merge' : this.layout.tela() === 'debug' ? 'debug' : this.layout.tela() === 'containers' ? 'docker' : this.layout.tela() === 'entender' ? 'entender' : this.layout.tela() === 'config' ? 'entender' : this.layout.tela() === 'testes' ? 'testes' : this.layout.tela() === 'endpoints' ? 'testes' : this.layout.tela() === 'jvm' ? 'jvm' : this.layout.tela() === 'agentes' ? 'agentes' : this.layout.tela() === 'duplicado' ? 'duplicado' : this.layout.tela() === 'filme' ? 'filme' : this.buscando() ? 'busca' : this.editor.modo(),
   );
   protected readonly rotuloDoModo = computed(() =>
-    this.todo.aberto() ? 'TODO' : this.layout.tela().startsWith('historico') ? 'HISTÓRICO' : this.layout.tela() === 'git' ? 'GIT' : this.layout.tela() === 'merge' ? 'MERGE' : this.layout.tela() === 'debug' ? 'DEBUG' : this.layout.tela() === 'containers' ? 'DOCKER' : this.layout.tela() === 'entender' ? this.entender.aba().toUpperCase() : this.layout.tela() === 'config' ? 'CONFIG' : this.layout.tela() === 'testes' ? 'TESTES' : this.layout.tela() === 'jvm' ? 'JVM' : this.layout.tela() === 'agentes' ? 'AGENTES' : this.layout.tela() === 'duplicado' ? 'DUPLICADO' : this.layout.tela() === 'endpoints' ? 'REQUISIÇÕES' : this.buscando() ? 'BUSCA' : this.nomeModo(),
+    this.todo.aberto() ? 'TODO' : this.layout.tela().startsWith('historico') ? 'HISTÓRICO' : this.layout.tela() === 'git' ? 'GIT' : this.layout.tela() === 'merge' ? 'MERGE' : this.layout.tela() === 'debug' ? 'DEBUG' : this.layout.tela() === 'containers' ? 'DOCKER' : this.layout.tela() === 'entender' ? this.entender.aba().toUpperCase() : this.layout.tela() === 'config' ? 'CONFIG' : this.layout.tela() === 'testes' ? 'TESTES' : this.layout.tela() === 'jvm' ? 'JVM' : this.layout.tela() === 'agentes' ? 'AGENTES' : this.layout.tela() === 'duplicado' ? 'DUPLICADO' : this.layout.tela() === 'filme' ? 'HISTÓRICO' : this.layout.tela() === 'endpoints' ? 'REQUISIÇÕES' : this.buscando() ? 'BUSCA' : this.nomeModo(),
   );
   protected readonly buscando = computed(() => this.busca.aberta() || this.buscaProjeto.aberta());
 

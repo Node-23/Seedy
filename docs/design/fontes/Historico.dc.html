@@ -1,0 +1,193 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Histórico em filme — Seedy</title>
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #19191B; }
+  .tela { width: 1440px; height: 900px; box-sizing: border-box; padding: 14px; display: flex; flex-direction: column; gap: 12px; background: #19191B; color: #E9E2D3; font-family: 'Martian Mono', ui-monospace, monospace; font-size: 12px; }
+  .janela { border: 2px solid #0B0B0C; border-radius: 14px; background: #2A2A2D; box-shadow: 4px 4px 0 #0B0B0C; overflow: hidden; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .faixa { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-bottom: 2px solid #0B0B0C; flex-shrink: 0; }
+  .rotulo { font-size: 11px; letter-spacing: .14em; color: #A29D93; }
+  .suave { color: #A29D93; } .dest { color: #9CD7BA; } .e { flex: 1; }
+  kbd { font-family: inherit; font-size: 10.5px; padding: 1px 6px; border-radius: 5px; background: #19191B; color: #A29D93; border: 1px solid #0B0B0C; white-space: nowrap; }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .topo { display: flex; align-items: center; gap: 10px; height: 40px; flex-shrink: 0; }
+  .quad { width: 40px; height: 40px; box-sizing: border-box; border: 2px solid #0B0B0C; border-radius: 10px; background: #2A2A2D; box-shadow: 3px 3px 0 #0B0B0C; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #A29D93; }
+  .quad.on { background: #333337; color: #9CD7BA; }
+  .chip { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border: 2px solid #0B0B0C; border-radius: 10px; background: #2A2A2D; box-shadow: 3px 3px 0 #0B0B0C; font-size: 13px; }
+  .meio { flex: 1; min-height: 0; display: flex; gap: 12px; }
+  .icones { display: flex; flex-direction: column; gap: 10px; }
+  .arv div { height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+  .status { height: 30px; flex-shrink: 0; border: 2px solid #0B0B0C; border-radius: 10px; background: #2A2A2D; display: flex; align-items: stretch; overflow: hidden; white-space: nowrap; }
+  .status span { display: flex; align-items: center; padding: 0 12px; gap: 6px; border-right: 2px solid #0B0B0C; }
+  .status .modo { background: #9CD7BA; color: #16171C; font-weight: 700; letter-spacing: .08em; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 9px; border: 2px solid #0B0B0C; background: #2A2A2D; box-shadow: 2px 2px 0 #0B0B0C; font-size: 11px; white-space: nowrap; }
+  
+
+  .tela { position: relative; }
+  .codigo { flex: 1; min-height: 0; padding: 10px 0; background: #222225; font-size: 13px; line-height: 20px; white-space: pre; overflow: hidden; }
+  .l { display: flex; height: 20px; }
+  .l .n { width: 52px; flex-shrink: 0; text-align: right; padding-right: 22px; color: #A29D93; }
+  .l.atual { background: #333337; }
+  .l.atual .n { color: #9CD7BA; text-align: left; padding-left: 20px; width: 30px; }
+  .s { color: #B7D39C; } .c { color: #E8C979; } .k { color: #E3A9CC; } .d { color: #9CD7BA; }
+  .fantasma { color: #A29D93; font-style: italic; opacity: .72; }
+  .cursor { display: inline-block; width: 2px; height: 17px; margin-bottom: -3px; background: #9CD7BA; }
+  .dica { position: absolute; display: flex; align-items: center; gap: 14px; height: 30px; padding: 0 12px; border: 2px solid #0B0B0C; border-radius: 9px; background: #2A2A2D; box-shadow: 3px 3px 0 #0B0B0C; font-size: 11px; white-space: nowrap; }
+  .status .ia-local { color: #9CD7BA; }
+  .barrinha { width: 90px; height: 8px; border-radius: 4px; background: #19191B; border: 1px solid #0B0B0C; overflow: hidden; }
+  .barrinha i { display: block; height: 100%; background: #9CD7BA; }
+  .veu { position: absolute; inset: 0; background: rgba(11,11,12,.55); }
+  .pop { position: absolute; left: 370px; top: 130px; width: 700px; }
+  .pop .corpo { padding: 18px 22px; line-height: 1.75; font-size: 11.5px; }
+  .item { display: flex; gap: 12px; padding: 9px 0; border-top: 1px solid #333337; }
+  .item b { display: block; } .item small { display: block; font-size: 10.5px; color: #A29D93; }
+  .item .tam { margin-left: auto; color: #A29D93; white-space: nowrap; }
+  .pop .acoes { display: flex; gap: 10px; padding: 12px 22px; border-top: 2px solid #0B0B0C; align-items: center; }
+  .btn.p { background: #9CD7BA; color: #16171C; font-weight: 700; }
+  .nav { width: 240px; border-right: 2px solid #0B0B0C; padding: 10px 0; display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }
+  .nav div { height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+  .nav div.on { background: #333337; box-shadow: inset 3px 0 0 #9CD7BA; }
+  .nav p { margin: 0; padding: 0 14px; font-size: 11px; line-height: 18px; }
+  .aba { flex: 1; min-width: 0; padding: 20px 28px 0; display: flex; flex-direction: column; gap: 12px; }
+  .grupo { font-size: 11px; letter-spacing: .14em; color: #A29D93; margin-top: 2px; }
+  .op { border: 2px solid #0B0B0C; border-radius: 12px; background: #222225; padding: 12px 16px; font-size: 12px; line-height: 1.7; }
+  .op.on { border-color: #9CD7BA; }
+  .op .t { display: flex; align-items: center; gap: 10px; }
+  .radio { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #A29D93; flex-shrink: 0; }
+  .on .radio { border-color: #9CD7BA; background: radial-gradient(#9CD7BA 0 3px, transparent 4px); }
+  .tag { font-size: 10.5px; color: #A29D93; }
+  .op .estado { font-size: 11px; color: #A29D93; margin: 4px 0 0 22px; }
+  .linha { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-top: 1px solid #333337; font-size: 12px; }
+  .chave { margin-left: auto; padding: 2px 10px; border-radius: 6px; border: 1px solid #0B0B0C; background: #19191B; color: #9CD7BA; }
+  .rodape { margin: auto -28px 0; border-top: 2px solid #0B0B0C; padding: 10px 16px; font-size: 11px; color: #A29D93; }
+
+  .ctx { position: absolute; z-index: 5; border: 2px solid #0B0B0C; border-radius: 12px; background: #333337; box-shadow: 4px 4px 0 #0B0B0C; padding: 6px; font-size: 12px; }
+  .ctx .tit { padding: 4px 8px 6px; font-size: 11px; letter-spacing: .1em; color: #A29D93; white-space: nowrap; }
+  .it { display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 8px; border-radius: 7px; white-space: nowrap; }
+  .it.on { background: #2A2A2D; box-shadow: inset 3px 0 0 #9CD7BA; }
+  .it .m { width: 26px; text-align: center; font-size: 10px; color: #A29D93; }
+  .it kbd { margin-left: auto; }
+  .sep { height: 2px; margin: 4px 0; background: #0B0B0C; }
+  .veu { position: absolute; inset: 0; background: rgba(11,11,12,.55); }
+  .pop { position: absolute; left: 400px; top: 160px; width: 640px; }
+  .pop .corpo { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; font-size: 12px; }
+  .campo { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 2px solid #9CD7BA; border-radius: 10px; background: #19191B; font-size: 13px; }
+  .campo .cursor { width: 2px; height: 18px; background: #9CD7BA; }
+  .tipos { border: 2px solid #0B0B0C; border-radius: 10px; background: #222225; padding: 4px; }
+  .caminho { font-size: 11px; color: #A29D93; line-height: 1.7; }
+  .caminho b { color: #E9E2D3; font-weight: 400; }
+  .previa { border: 2px solid #0B0B0C; border-radius: 10px; background: #19191B; padding: 10px 14px; font-size: 11.5px; line-height: 1.7; white-space: pre; }
+  .pop .acoes { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-top: 2px solid #0B0B0C; font-size: 10.5px; }
+  .btn.p { background: #9CD7BA; color: #16171C; font-weight: 700; }
+  .k { color: #E3A9CC; } .d { color: #9CD7BA; }
+
+  .arv .sel { background: #333337; box-shadow: inset 3px 0 0 #9CD7BA; }
+  .codigo .l { position: relative; }
+  .l .g { position: absolute; left: 8px; top: 0; height: 20px; display: flex; align-items: center; color: #B7D39C; font-size: 11px; }
+  .l .g.verm { color: #EE8C84; }
+  .l.marcada { background: #333337; }
+  .l.erro-l { background: #3A2A2B; }
+  .onda { text-decoration: underline wavy #EE8C84; text-underline-offset: 3px; }
+  .onda-a { text-decoration: underline wavy #E8C979; text-underline-offset: 3px; }
+  .erro { color: #EE8C84; } .aviso { color: #E8C979; } .suc { color: #B7D39C; } .azul { color: #92A9E1; }
+  .lista { padding: 6px; }
+  .rec { display: flex; align-items: center; gap: 12px; height: 32px; padding: 0 12px; border-radius: 8px; font-size: 12px; }
+  .rec.on { background: #333337; box-shadow: inset 3px 0 0 #9CD7BA; }
+  .rec .m { width: 26px; text-align: center; font-size: 10px; color: #A29D93; }
+  .rec .onde { font-size: 11px; color: #A29D93; white-space: nowrap; overflow: hidden; }
+  .rec kbd { margin-left: auto; }
+  .prob { display: flex; align-items: center; gap: 12px; height: 28px; padding: 0 14px; font-size: 12px; white-space: nowrap; }
+  .prob.arq { color: #A29D93; }
+  .prob.arq b { color: #E9E2D3; }
+  .prob.on { background: #333337; box-shadow: inset 3px 0 0 #9CD7BA; }
+  .prob .pos { margin-left: auto; color: #A29D93; font-size: 11px; }
+  .filtros { display: flex; border: 2px solid #0B0B0C; border-radius: 8px; overflow: hidden; font-size: 11px; }
+  .filtros span { padding: 2px 10px; color: #A29D93; }
+  .filtros span.on { background: #9CD7BA; color: #16171C; font-weight: 700; }
+
+
+  .ctl { display: flex; align-items: center; gap: 10px; padding: 0 12px; height: 48px; }
+  .ctl .grupo { display: flex; gap: 6px; align-items: center; }
+  .ctl .vel { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 9px; border: 2px solid #0B0B0C; background: #19191B; font-size: 11px; }
+  .btn.on { background: #9CD7BA; color: #16171C; }
+  .btn.on kbd { background: #16171C; color: #9CD7BA; }
+  .palco { flex: 1; min-height: 0; position: relative; background: #1E1E21;
+    background-image: linear-gradient(#26262A 1px, transparent 1px), linear-gradient(90deg, #26262A 1px, transparent 1px);
+    background-size: 28px 28px; overflow: hidden; }
+  .palco svg { position: absolute; inset: 0; }
+  .raia { position: absolute; left: 0; font-size: 11px; padding: 3px 10px 3px 12px; background: #19191B; border: 2px solid #0B0B0C; border-left: 0; border-radius: 0 8px 8px 0; display: flex; gap: 8px; align-items: center; white-space: nowrap; z-index: 2; }
+  .raia i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .cartao { position: absolute; background: #2A2A2D; border: 2px solid #0B0B0C; border-radius: 10px; box-shadow: 3px 3px 0 #0B0B0C; padding: 8px 10px; font-size: 11px; line-height: 1.5; z-index: 3; }
+  .cartao.velho { opacity: .55; box-shadow: none; }
+  .cartao .h { color: #A29D93; font-size: 10.5px; }
+  .cartao.atual { border-color: #9CD7BA; width: 300px; }
+  .lateral .sec { padding: 10px 14px; border-bottom: 2px solid #0B0B0C; font-size: 11.5px; line-height: 1.6; }
+  .lateral .msg { white-space: pre-wrap; }
+  .arq { display: flex; gap: 8px; font-size: 11px; white-space: nowrap; }
+  .arq .n { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .mais { color: #B7D39C; } .menos { color: #EE8C84; }
+  .letra { width: 12px; font-weight: 700; }
+  .br { display: grid; grid-template-columns: 1fr 58px 34px 60px; gap: 4px; font-size: 11px; padding: 3px 14px; white-space: nowrap; }
+  .br.cab { color: #A29D93; font-size: 10px; letter-spacing: .1em; }
+  .br i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+  .br span:not(:first-child) { text-align: right; }
+  .linha-tempo { height: 64px; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 16px; }
+  .barras { display: flex; align-items: flex-end; gap: 2px; height: 26px; position: relative; }
+  .barras b { flex: 1; background: #3A3A3F; border-radius: 2px 2px 0 0; }
+  .barras b.ja { background: #4F6B5E; }
+  .cabeca { position: absolute; top: -6px; bottom: -4px; width: 2px; background: #9CD7BA; }
+  .cabeca::before { content: ''; position: absolute; top: -4px; left: -4px; width: 10px; height: 10px; border-radius: 50%; background: #9CD7BA; border: 2px solid #0B0B0C; }
+  .datas { display: flex; font-size: 10.5px; color: #A29D93; }
+
+</style></head><body>
+<div class="tela">
+<div class="topo"><span class="quad"><svg width="28" height="28" viewBox="1011 150 614 614"><path fill="#9CD7BA" fill-rule="evenodd" d="M1011 326C1055 322 1105 322 1145 335C1215 358 1262 420 1283 486C1289 430 1310 375 1340 322C1385 245 1460 200 1625 188C1620 262 1596 345 1546 400C1503 448 1455 465 1400 478C1355 492 1322 515 1313 552C1311 595 1315 640 1315 678C1305 700 1286 712 1263 726C1270 690 1274 640 1272 590C1258 540 1228 528 1178 520C1130 512 1095 490 1060 440C1030 398 1017 362 1011 326ZM1488 311C1425 335 1375 375 1345 425C1320 468 1311 505 1313 550C1320 520 1330 490 1345 465C1378 405 1425 355 1488 311ZM1137 405C1190 425 1235 460 1257 505C1268 527 1272 553 1272 580C1262 545 1250 525 1232 503C1205 465 1175 430 1137 405Z"/></svg></span><span class="chip"><b>Feirinha-Backend</b><span class="suave">master</span></span><span class="e"></span><span class="suave" style="display:flex;gap:22px;font-size:13px;padding-right:6px"><span>–</span><span>□</span><span>×</span></span></div>
+  
+  <div class="meio">
+    <div class="icones"><span class="quad"><svg class="i" viewBox="0 0 24 24"><path d="M3 18V6a1 1 0 0 1 1-1h5l2 2.5h9a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="8" height="11" rx="4"/><path d="M12 8V5M8 12H4M20 12h-4M8 17l-3 2M16 17l3 2"/></svg></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><circle cx="7" cy="6" r="2.2"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="8" r="2.2"/><path d="M7 8.2v7.6M17 10.2c0 3.6-5 3.2-10 5.6"/></svg></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></svg></span><span style="height:2px;margin:0 8px;background:#333337"></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><path d="M5 8l4 4-4 4M12 17h6"/></svg></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="6" rx="2"/><rect x="4" y="13" width="16" height="6" rx="2"/></svg></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v12c0 1.5 3 2.8 7 2.8s7-1.3 7-2.8V6M5 12c0 1.5 3 2.8 7 2.8s7-1.3 7-2.8"/></svg></span></div>
+
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:12px">
+      <div class="janela"><div class="ctl">
+        <span class="rotulo">HISTÓRICO</span><span class="e"></span>
+        <span class="btn on">❚❚ pausar <kbd>espaço</kbd></span>
+        <span class="vel"><kbd>−</kbd> 4 commits/s <kbd>+</kbd></span>
+        <span class="btn">por dia <kbd>e</kbd></span>
+        <span class="btn on">câmera suave <kbd>s</kbd></span>
+        <span class="btn">branches: todas <kbd>b</kbd></span>
+      </div></div>
+      <div class="janela" style="flex:1">
+        <div class="palco"><svg width="990" height="560" xmlns="http://www.w3.org/2000/svg"><line x1="0" y1="70" x2="990" y2="70" stroke="#9CD7BA" stroke-opacity=".10" stroke-width="2" stroke-dasharray="2 6"/><line x1="0" y1="162" x2="990" y2="162" stroke="#92A9E1" stroke-opacity=".10" stroke-width="2" stroke-dasharray="2 6"/><line x1="0" y1="254" x2="990" y2="254" stroke="#E3A9CC" stroke-opacity=".10" stroke-width="2" stroke-dasharray="2 6"/><line x1="0" y1="346" x2="990" y2="346" stroke="#E8C979" stroke-opacity=".10" stroke-width="2" stroke-dasharray="2 6"/><line x1="0" y1="438" x2="990" y2="438" stroke="#EE8C84" stroke-opacity=".10" stroke-width="2" stroke-dasharray="2 6"/><path d="M150,70 C183.0,70 183.0,162 216,162" fill="none" stroke="#92A9E1" stroke-width="2.5"/><line x1="216" y1="162" x2="282" y2="162" stroke="#92A9E1" stroke-width="2.5"/><path d="M282,162 C315.0,162 315.0,254 348,254" fill="none" stroke="#E3A9CC" stroke-width="2.5"/><path d="M150,70 C282.0,70 282.0,438 414,438" fill="none" stroke="#EE8C84" stroke-width="2.5"/><line x1="348" y1="254" x2="480" y2="254" stroke="#E3A9CC" stroke-width="2.5"/><line x1="150" y1="70" x2="546" y2="70" stroke="#9CD7BA" stroke-width="2.5"/><path d="M414,438 C480.0,438 480.0,70 546,70" fill="none" stroke="#9CD7BA" stroke-width="2.5"/><line x1="282" y1="162" x2="612" y2="162" stroke="#92A9E1" stroke-width="2.5"/><path d="M546,70 C579.0,70 579.0,162 612,162" fill="none" stroke="#92A9E1" stroke-width="2.5"/><path d="M612,162 C645.0,162 645.0,346 678,346" fill="none" stroke="#E8C979" stroke-width="2.5"/><line x1="480" y1="254" x2="744" y2="254" stroke="#E3A9CC" stroke-width="2.5"/><line x1="678" y1="346" x2="810" y2="346" stroke="#E8C979" stroke-width="2.5"/><line x1="612" y1="162" x2="876" y2="162" stroke="#92A9E1" stroke-width="2.5"/><path d="M744,254 C810.0,254 810.0,162 876,162" fill="none" stroke="#92A9E1" stroke-width="2.5"/><circle cx="150" cy="70" r="6" fill="#9CD7BA" stroke="#9CD7BA" stroke-width="3"/><text x="150" y="92" fill="#6E6A63" font-size="9.5" text-anchor="middle" font-family="Martian Mono">a41c9</text><circle cx="216" cy="162" r="6" fill="#92A9E1" stroke="#92A9E1" stroke-width="3"/><text x="216" y="184" fill="#6E6A63" font-size="9.5" text-anchor="middle" font-family="Martian Mono">6b2d0</text><circle cx="282" cy="162" r="6" fill="#92A9E1" stroke="#92A9E1" stroke-width="3"/><text x="282" y="184" fill="#6E6A63" font-size="9.5" text-anchor="middle" font-family="Martian Mono">c90e7</text><circle cx="348" cy="254" r="6" fill="#E3A9CC" stroke="#E3A9CC" stroke-width="3"/><text x="348" y="276" fill="#6E6A63" font-size="9.5" text-anchor="middle" font-family="Martian Mono">1f7e3</text><circle cx="414" cy="438" r="6" fill="#EE8C84" stroke="#EE8C84" stroke-width="3"/><text x="414" y="460" fill="#6E6A63" font-size="9.5" text-anchor="middle" font-family="Martian Mono">8d31c</text><circle cx="480" cy="254" r="6" fill="#E3A9CC" stroke="#E3A9CC" stroke-width="3"/><text x="480" y="276" fill="#6E6A63" font-size="9.5" text-anchor="middle" font-family="Martian Mono">52ab6</text><circle cx="546" cy="70" r="8" fill="#1E1E21" stroke="#9CD7BA" stroke-width="3"/><text x="546" y="92" fill="#6E6A63" font-size="9.5" text-anchor="middle" font-family="Martian Mono">e07c5</text><circle cx="612" cy="162" r="8" fill="#1E1E21" stroke="#92A9E1" stroke-width="3"/><text x="612" y="184" fill="#6E6A63" font-size="9.5" text-anchor="middle" font-family="Martian Mono">3c9f1</text><circle cx="678" cy="346" r="6" fill="#E8C979" stroke="#E8C979" stroke-width="3"/><text x="678" y="368" fill="#6E6A63" font-size="9.5" text-anchor="middle" font-family="Martian Mono">94d2b</text><circle cx="744" cy="254" r="6" fill="#E3A9CC" stroke="#E3A9CC" stroke-width="3"/><circle cx="810" cy="346" r="6" fill="#E8C979" stroke="#E8C979" stroke-width="3"/><circle cx="876" cy="162" r="16" fill="none" stroke="#9CD7BA" stroke-opacity=".35" stroke-width="6"/><circle cx="876" cy="162" r="8" fill="#1E1E21" stroke="#92A9E1" stroke-width="3"/><line x1="896" y1="162" x2="990" y2="162" stroke="#92A9E1" stroke-opacity=".25" stroke-width="2.5" stroke-dasharray="4 6"/><line x1="826" y1="346" x2="990" y2="346" stroke="#E8C979" stroke-opacity=".25" stroke-width="2.5" stroke-dasharray="4 6"/></svg><div class="raia" style="top:58px"><i style="background:#9CD7BA"></i>master</div><div class="raia" style="top:150px"><i style="background:#92A9E1"></i>develop</div><div class="raia" style="top:242px"><i style="background:#E3A9CC"></i>feature/pagamento</div><div class="raia" style="top:334px"><i style="background:#E8C979"></i>feature/checkin</div><div class="raia" style="top:426px"><i style="background:#EE8C84"></i>hotfix/taxa</div><div class="cartao velho" style="left:694px;top:274px;width:190px"><span class="h">b6e48f3 · ana · 14 mar</span><br>cliente do gateway</div><div class="cartao velho" style="left:780px;top:366px;width:170px"><span class="h">0ad57c1 · rafa · 15 mar</span><br>QR code da banca</div><div class="cartao atual" style="left:626px;top:12px"><span class="h">7f13e95 · matheus · 15 mar 2026, 18:42</span><br><b>Junta feature/pagamento</b><br>Estorno automático ao cancelar uma<br>reserva paga, e o cliente do gateway.<br><span class="h">4 arquivos · <span class="mais">+182</span> <span class="menos">−37</span></span></div></div>
+      </div>
+      <div class="janela"><div class="linha-tempo">
+        <div class="barras"><b class="ja" style="height:12px"></b><b class="ja" style="height:11px"></b><b class="ja" style="height:17px"></b><b class="ja" style="height:20px"></b><b class="ja" style="height:22px"></b><b class="ja" style="height:20px"></b><b class="ja" style="height:16px"></b><b class="ja" style="height:11px"></b><b class="ja" style="height:6px"></b><b class="ja" style="height:6px"></b><b class="ja" style="height:8px"></b><b class="ja" style="height:9px"></b><b class="ja" style="height:8px"></b><b class="ja" style="height:14px"></b><b class="ja" style="height:4px"></b><b class="ja" style="height:5px"></b><b class="ja" style="height:5px"></b><b class="ja" style="height:4px"></b><b class="ja" style="height:6px"></b><b class="ja" style="height:10px"></b><b class="ja" style="height:14px"></b><b class="ja" style="height:17px"></b><b class="ja" style="height:18px"></b><b class="ja" style="height:16px"></b><b class="ja" style="height:13px"></b><b class="ja" style="height:7px"></b><b class="ja" style="height:15px"></b><b class="ja" style="height:14px"></b><b class="ja" style="height:20px"></b><b class="ja" style="height:23px"></b><b class="ja" style="height:23px"></b><b class="ja" style="height:21px"></b><b class="ja" style="height:16px"></b><b class="ja" style="height:10px"></b><b class="ja" style="height:4px"></b><b class="ja" style="height:9px"></b><b class="ja" style="height:13px"></b><b class="ja" style="height:14px"></b><b class="ja" style="height:14px"></b><b class="ja" style="height:19px"></b><b class="ja" style="height:8px"></b><b class="ja" style="height:6px"></b><b class="ja" style="height:4px"></b><b class="ja" style="height:4px"></b><b class="ja" style="height:5px"></b><b class="ja" style="height:7px"></b><b class="ja" style="height:10px"></b><b class="ja" style="height:12px"></b><b class="ja" style="height:13px"></b><b class="ja" style="height:12px"></b><b class="ja" style="height:8px"></b><b class="ja" style="height:4px"></b><b class="ja" style="height:18px"></b><b class="ja" style="height:16px"></b><b class="ja" style="height:21px"></b><b class="ja" style="height:23px"></b><b class="ja" style="height:22px"></b><b class="ja" style="height:19px"></b><b class="ja" style="height:14px"></b><b class="ja" style="height:7px"></b><b class="ja" style="height:7px"></b><b class="" style="height:13px"></b><b class="" style="height:17px"></b><b class="" style="height:19px"></b><b class="" style="height:18px"></b><b class="" style="height:23px"></b><b class="" style="height:11px"></b><b class="" style="height:7px"></b><b class="" style="height:4px"></b><b class="" style="height:6px"></b><b class="" style="height:6px"></b><b class="" style="height:4px"></b><b class="" style="height:5px"></b><b class="" style="height:7px"></b><b class="" style="height:8px"></b><b class="" style="height:7px"></b><b class="" style="height:5px"></b><b class="" style="height:6px"></b><b class="" style="height:19px"></b><b class="" style="height:16px"></b><b class="" style="height:19px"></b><b class="" style="height:21px"></b><b class="" style="height:20px"></b><b class="" style="height:16px"></b><b class="" style="height:10px"></b><b class="" style="height:4px"></b><b class="" style="height:11px"></b><b class="" style="height:17px"></b><b class="" style="height:21px"></b><b class="" style="height:22px"></b><b class="" style="height:20px"></b><b class="" style="height:24px"></b><b class="" style="height:11px"></b><b class="" style="height:6px"></b><b class="" style="height:6px"></b><b class="" style="height:9px"></b><span class="cabeca" style="left:63.5%"></span></div>
+        <div class="datas"><span>mar 2023</span><span class="e"></span><span style="color:#9CD7BA">15 mar 2026</span><span class="e"></span><span>dez 2026</span></div>
+      </div></div>
+    </div>
+    <div class="janela lateral" style="width:340px">
+      <div class="faixa"><span class="rotulo">AGORA</span><span class="suave">commit 742 de 1.284</span></div>
+      <div class="sec"><span class="suave">7f13e95 · merge de 2 pais</span><br><b>matheus</b> <span class="suave">· 15 mar 2026, 18:42</span></div>
+      <div class="sec msg">Junta feature/pagamento
+
+Estorno automático ao cancelar uma
+reserva paga, e o cliente do gateway
+com nova tentativa.</div>
+      <div class="sec" style="display:flex;flex-direction:column;gap:3px">
+        <span class="rotulo" style="margin-bottom:4px">ARQUIVOS</span>
+        <span class="arq"><span class="letra" style="color:#E8C979">M</span><span class="n">ReservaService.java</span><span class="mais">+38</span><span class="menos">−9</span></span>
+        <span class="arq"><span class="letra" style="color:#9CD7BA">A</span><span class="n">GatewayCliente.java</span><span class="mais">+96</span><span class="menos">−0</span></span>
+        <span class="arq"><span class="letra" style="color:#9CD7BA">A</span><span class="n">ReservaServiceCancelarTest.java</span><span class="mais">+44</span><span class="menos">−0</span></span>
+        <span class="arq"><span class="letra" style="color:#E8C979">M</span><span class="n">PagamentoService.java</span><span class="mais">+4</span><span class="menos">−28</span></span>
+      </div>
+      <div style="padding:8px 0;flex:1">
+        <div class="br cab"><span>BRANCHES</span><span>commits</span><span>deu</span><span>recebeu</span></div>
+        <div class="br"><span><i style="background:#9CD7BA"></i>master</span><span>412</span><span>9</span><span>14</span></div>
+        <div class="br"><span><i style="background:#92A9E1"></i>develop</span><span>268</span><span>14</span><span>23</span></div>
+        <div class="br"><span><i style="background:#E3A9CC"></i>feature/pagamento</span><span>31</span><span>1</span><span>2</span></div>
+        <div class="br"><span><i style="background:#E8C979"></i>feature/checkin</span><span>22</span><span>0</span><span>1</span></div>
+        <div class="br"><span><i style="background:#EE8C84"></i>hotfix/taxa</span><span>3</span><span>1</span><span>0</span></div>
+      </div>
+      <div style="display:flex;gap:8px;padding:10px 14px;border-top:2px solid #0B0B0C"><span class="btn">ver no Git <kbd>⏎</kbd></span><span class="btn">diff <kbd>d</kbd></span></div>
+</div>
+  </div>
+  <div class="status"><span class="modo">HISTÓRICO</span><span class="suave" style="border:0"><i class="dest" style="font-style:normal">espaço</i>&nbsp;pausar&nbsp;&nbsp;<i class="dest" style="font-style:normal">← →</i>&nbsp;commit&nbsp;&nbsp;<i class="dest" style="font-style:normal">[ ]</i>&nbsp;dia&nbsp;&nbsp;<i class="dest" style="font-style:normal">− +</i>&nbsp;velocidade&nbsp;&nbsp;<i class="dest" style="font-style:normal">0 $</i>&nbsp;início/fim&nbsp;&nbsp;<i class="dest" style="font-style:normal">esc</i>&nbsp;editor</span><b class="e"></b><span style="border-left:2px solid #0B0B0C">master</span><span style="border:0">␣ ~</span></div>
+</div>
+</body></html>
