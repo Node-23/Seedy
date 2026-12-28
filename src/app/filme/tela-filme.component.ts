@@ -11,6 +11,8 @@ const DX = 66;
 const ESPACO_LINHA = 92;
 const TOPO = 70;
 const BALDES = 120;
+/** Transparência dos commits à frente do atual, com a árvore travada. */
+const FRENTE = 0.4;
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const dataCurta = (ms: number) => {
@@ -39,6 +41,7 @@ const mesAno = (ms: number) => {
           <span class="filme-velocidade"><kbd (click)="mudarVelocidade(-1)">−</kbd> {{ velocidadeTexto() }} <kbd (click)="mudarVelocidade(1)">+</kbd></span>
           <button class="botao" [class.ligado]="porDia()" (click)="porDia.set(!porDia())">por dia <kbd>e</kbd></button>
           <button class="botao" [class.ligado]="suave()" (click)="suave.set(!suave())">câmera suave <kbd>s</kbd></button>
+          <button class="botao" [class.ligado]="travada()" (click)="alternarTrava()" title="travada, a árvore guarda o que já apareceu: voltar não apaga os commits da frente">travar <kbd>t</kbd></button>
           <button class="botao" (click)="s.trocarBranches()">branches: {{ s.todas() ? 'todas' : 'a atual' }} <kbd>b</kbd></button>
         </div>
         <div class="painel filme-palco" #palco>
@@ -120,6 +123,9 @@ export class TelaFilmeComponent {
   protected readonly velocidade = signal(3);
   protected readonly porDia = signal(false);
   protected readonly suave = signal(true);
+  /** Travada: a árvore fica até o commit mais adiante que já apareceu, e voltar não apaga os da frente. */
+  protected readonly travada = signal(false);
+  private alcance = 0;
   /** O commit que está entrando agora (os anteriores já estão na tela). */
   protected readonly atual = signal(0);
   protected readonly arquivos = signal<ArquivoDoFilme[]>([]);
@@ -188,6 +194,7 @@ export class TelaFilmeComponent {
       untracked(() => {
         this.pos = 0;
         this.atual.set(0);
+        this.alcance = 0;
         this.chegada = performance.now();
         this.cam = { x: -200, y: 0, zoom: this.cam.zoom };
         this.livre = false;
@@ -309,6 +316,9 @@ export class TelaFilmeComponent {
       }
     }
     const atual = this.atual();
+    if (this.travada()) this.alcance = Math.max(this.alcance, atual);
+    /** Até onde a árvore aparece: o commit atual, ou o mais adiante já visto com a árvore travada. */
+    const fim = this.travada() ? Math.min(this.alcance, n - 1) : atual;
 
     // Câmera: o commit atual a 62% da largura; a altura segue a linha dele quando não cabe tudo.
     if (f && n && !this.livre) {
@@ -343,12 +353,12 @@ export class TelaFilmeComponent {
 
     const familia = getComputedStyle(cv).fontFamily;
     const i0 = Math.max(0, this.indiceEm(f, this.cam.x - 200 / z) - 1);
-    const i1 = Math.min(atual, this.indiceEm(f, this.cam.x + W / z + 200 / z) + 40);
+    const i1 = Math.min(fim, this.indiceEm(f, this.cam.x + W / z + 200 / z) + 40);
     // Entrada do commit novo: rápida, para acabar antes do próximo mesmo no filme acelerado.
     const t = Math.min(1, (agora - this.chegada) / Math.min(220, 900 / VELOCIDADES[this.velocidade()]));
 
     // Guias das linhas que têm uma branch viva agora.
-    const vivas = this.ramosNaTela(f, i0, Math.min(atual, i1));
+    const vivas = this.ramosNaTela(f, i0, i1, fim);
     ctx.setLineDash([2 * z, 6 * z]);
     ctx.lineWidth = 2 * z;
     for (const [linha, r] of vivas) {
@@ -395,7 +405,7 @@ export class TelaFilmeComponent {
         // Merge: a cor da branch que veio; saída de branch: a cor da nova.
         const ramo = k > 0 ? cp.ramo : c.ramo;
         ctx.strokeStyle = this.cor(CORES_DOS_RAMOS[f.ramos[ramo].cor]);
-        ctx.globalAlpha = i === atual ? t : 1;
+        ctx.globalAlpha = i === atual ? t : i > atual ? FRENTE : 1;
         ctx.beginPath();
         ctx.moveTo(px, py);
         if (Math.abs(py - y) < 1) ctx.lineTo(x, y);
@@ -420,6 +430,7 @@ export class TelaFilmeComponent {
       if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
       const cor = this.cor(CORES_DOS_RAMOS[f.ramos[c.ramo].cor]);
       const merge = c.pais.length > 1;
+      const frente = i > atual;
       const raio = (merge ? 7 : 6) * z * (i === atual ? 0.4 + 0.6 * t : 1);
       if (i === atual) {
         ctx.strokeStyle = this.cor('--destaque');
@@ -430,6 +441,7 @@ export class TelaFilmeComponent {
         ctx.stroke();
         ctx.globalAlpha = 1;
       }
+      ctx.globalAlpha = frente ? FRENTE : 1;
       ctx.beginPath();
       ctx.arc(x, y, raio, 0, Math.PI * 2);
       ctx.fillStyle = merge ? fundo : cor;
@@ -437,9 +449,10 @@ export class TelaFilmeComponent {
       ctx.strokeStyle = cor;
       ctx.lineWidth = 3 * z;
       ctx.stroke();
-      if (!this.porDia() && z >= 0.75 && i < atual - 2) {
+      ctx.globalAlpha = 1;
+      if (!this.porDia() && z >= 0.75 && (i < atual - 2 || i > atual + 2)) {
         ctx.fillStyle = this.cor('--texto-suave');
-        ctx.globalAlpha = 0.7;
+        ctx.globalAlpha = frente ? 0.7 * FRENTE : 0.7;
         ctx.fillText(c.curto.slice(0, 5), x, y + 22 * z);
         ctx.globalAlpha = 1;
       }
@@ -488,7 +501,7 @@ export class TelaFilmeComponent {
   }
 
   /** Por linha, a branch que está nela agora (ou, se nenhuma, a última que passou na janela). */
-  private ramosNaTela(f: Filme, i0: number, i1: number): Map<number, number> {
+  private ramosNaTela(f: Filme, i0: number, i1: number, fim: number): Map<number, number> {
     const agora = this.atual();
     const m = new Map<number, number>();
     const nota = (k: number) => {
@@ -496,7 +509,7 @@ export class TelaFilmeComponent {
       return r.inicio <= agora && r.fim >= agora ? Infinity : r.inicio;
     };
     f.ramos.forEach((r, k) => {
-      if (r.primeiro > agora || r.inicio > i1 || r.fim < i0) return;
+      if (r.primeiro > fim || r.inicio > i1 || r.fim < i0) return;
       const antes = m.get(r.linha);
       if (antes === undefined || nota(antes) < nota(k)) m.set(r.linha, k);
     });
@@ -588,6 +601,11 @@ export class TelaFilmeComponent {
     if (!this.tocando() && this.atual() >= this.total() - 1) this.irPara(0);
     this.livre = false;
     this.tocando.update((t) => !t);
+  }
+
+  protected alternarTrava(): void {
+    this.alcance = this.atual();
+    this.travada.update((v) => !v);
   }
 
   protected mudarVelocidade(d: number): void {
@@ -723,6 +741,7 @@ export class TelaFilmeComponent {
       this.irPara(this.total() - 1);
     } else if (k === 'e') this.porDia.update((v) => !v);
     else if (k === 's') this.suave.update((v) => !v);
+    else if (k === 't') this.alternarTrava();
     else if (k === 'b') void this.s.trocarBranches();
     else if (k === 'Enter') this.s.verNoGit(this.atual());
     else if (k === 'd') this.diff();

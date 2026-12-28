@@ -194,7 +194,8 @@ então funciona logo ao abrir o projeto e junta o front e o back no mesmo grafo:
   em amarelo; a IA extrai o código comum
 - ✅ Histórico em filme (mockup 63, `Alt+Shift+9` ou `␣ ~`): os commits entrando um a um, cada
   branch na sua linha, merges e saídas em curva, velocidade, modo por dia, linha do tempo e os
-  arquivos de cada commit (ver no Git, diff). Lê até os últimos 5.000 commits
+  arquivos de cada commit (ver no Git, diff). Lê até os últimos 5.000 commits; `t` trava a árvore
+  para voltar e avançar sem apagar os commits da frente
 - Falta: a IA testada com a chave
 
 ## Depois

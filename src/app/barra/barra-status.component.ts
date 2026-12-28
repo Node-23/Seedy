@@ -138,7 +138,7 @@ const NOMES_MODO: Record<string, string> = {
         <span class="segmento dicas-merge">
           <span><span class="tecla">espaço</span> pausar</span> <span><span class="tecla">← →</span> commit</span>
           <span><span class="tecla">[ ]</span> dia</span> <span><span class="tecla">− +</span> velocidade</span>
-          <span><span class="tecla">0 $</span> início/fim</span> <span><span class="tecla">esc</span> editor</span>
+          <span><span class="tecla">0 $</span> início/fim</span> <span><span class="tecla">t</span> travar</span> <span><span class="tecla">esc</span> editor</span>
         </span>
         <span class="espaco"></span>
         @if (filme.filme()?.todas === false) { <span class="segmento com-divisa-esq">só a branch atual</span> }
