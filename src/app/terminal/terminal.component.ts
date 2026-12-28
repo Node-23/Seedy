@@ -58,6 +58,24 @@ type Linha = { tipo: 'grupo'; nome: string; aberto: boolean; total: number } | {
 let proximaChave = 1;
 const novoId = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
+/**
+ * No Windows o shell roda no ConPTY, que redesenha a tela sozinho quando a largura muda. O xterm
+ * precisa saber disso: até o build 21376 (Windows 10) ele não pode refluir o texto por conta própria,
+ * senão os dois redesenhos se atropelam. O build exato não chega à interface; o Windows 11 (22000+)
+ * aparece como versão de plataforma 13 ou mais no User-Agent Client Hints.
+ */
+let ptyDoWindows: { backend: 'conpty'; buildNumber: number } | undefined;
+if (typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent)) {
+  ptyDoWindows = { backend: 'conpty', buildNumber: 19045 };
+  const dados = (navigator as Navigator & { userAgentData?: { getHighEntropyValues(c: string[]): Promise<{ platformVersion?: string }> } }).userAgentData;
+  void dados
+    ?.getHighEntropyValues(['platformVersion'])
+    .then((v) => {
+      if (Number((v.platformVersion ?? '').split('.')[0]) >= 13) ptyDoWindows = { backend: 'conpty', buildNumber: 22000 };
+    })
+    .catch(() => {});
+}
+
 /** Painel de terminal com sessões (mockup 65). Cada sessão é um shell de verdade (PTY no núcleo). */
 @Component({
   selector: 'sd-terminal',
@@ -346,6 +364,7 @@ export class TerminalComponent {
       cursorBlink: false,
       allowProposedApi: false,
       scrollback: 5000,
+      windowsPty: ptyDoWindows,
       ...this.opcoesDeFonte(this.tema.tema()),
     });
     const ajuste = new FitAddon();
@@ -673,12 +692,20 @@ export class TerminalComponent {
 
   private ajustarAtiva(): void {
     const aba = this.ativaAba();
-    if (aba?.montado) {
-      try {
-        aba.ajuste.fit();
-      } catch {
-        // painel oculto: sem tamanho para medir
-      }
+    if (!aba?.montado) return;
+    try {
+      aba.ajuste.fit();
+    } catch {
+      // painel oculto: sem tamanho para medir
+      return;
+    }
+    // As sessões escondidas ocupam o mesmo espaço, mas não se medem (display: none). Ganham o tamanho
+    // da sessão da frente já, para não voltarem à frente com a largura antiga (o texto se atropelava
+    // quando a lista de sessões aparecia e estreitava o terminal).
+    const { cols, rows } = aba.terminal;
+    for (const outra of this.abas()) {
+      if (outra === aba || !outra.montado || (outra.terminal.cols === cols && outra.terminal.rows === rows)) continue;
+      outra.terminal.resize(cols, rows);
     }
   }
 
