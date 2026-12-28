@@ -10,7 +10,9 @@ mod atualizacao;
 mod arquitetura;
 mod banco;
 mod busca;
+mod agentes;
 mod cobertura;
+mod duplicados;
 mod carregamento;
 mod completar;
 mod containers;
@@ -187,6 +189,10 @@ pub fn run() {
             jvm::jvm_memoria,
             jvm::jvm_gc,
             jvm::jvm_heap_dump,
+            jvm::jvm_perfil,
+            agentes::agentes_pasta,
+            duplicados::duplicados_achar,
+            jvm::jvm_salvar_jfr,
             java::lsp_iniciar,
             java::lsp_enviar,
             java::lsp_parar,

@@ -105,6 +105,9 @@ Um adaptador comum, com uma implementação para cada servidor:
 - ✅ JVM rodando (Alt+Shift+I): threads pelo `jcmd` (deadlock, quem segura qual lock, pilha com o
   código do projeto em destaque) e memória (heap depois do GC, classes que cresceram entre duas
   fotos, rodar o GC, salvar `.hprof`), sem agente nem flag na JVM
+- ✅ Perfil da JVM (aba `p`, mockup 60): grava 10/30/60 s de JFR pelo `jcmd`, mostra os métodos que
+  mais gastam CPU (próprio e total, código do projeto em destaque), quem chama, o que ele chama e quem
+  mais aloca; salva o `.jfr` e pergunta à IA por que um método demora
 - ✅ Cobertura de testes com JaCoCo sem mexer no pom.xml/build.gradle: margem verde/amarela/vermelha
   no editor e painel com as classes menos cobertas primeiro (␣ %)
 - Testado com WildFly 42 e Tomcat 11 no Windows; falta testar no Linux e com JBoss EAP
@@ -146,7 +149,10 @@ o resto entra como módulos internos (mockups 13 e 14):
    (`Alt+Z`), mostra um plano para aprovar em pedidos grandes, guarda várias conversas por projeto
    (`ctrl+h`), edita no próprio código (`Alt+I`) e tem comandos `/nome` (`.seedy/comandos/`)
    - Falta: testar com a IA de verdade, no modo
-     assinatura e no Linux; mais de uma IA trabalhando ao mesmo tempo
+     assinatura e no Linux
+   - ✅ Agentes em paralelo (mockup 61, `Alt+Shift+W` ou `␣ &`): cada agente trabalha num git
+     worktree com branch própria, até 3 ao mesmo tempo (`ia.agentes`); comandos perigosos pedem
+     aprovação; revisar o diff, juntar (`m`, merge `--no-ff`) ou descartar (`x`). Só no modo chave
 4. ✅ Chat da IA no merge de conflitos (mockup 10, `Alt+A`): Claude lê o código e o histórico,
    propõe a resolução como prévia no resultado e o usuário aplica ou recusa
 
@@ -183,6 +189,9 @@ então funciona logo ao abrir o projeto e junta o front e o back no mesmo grafo:
   validation.xml e tabelas tiradas do SQL dos DAOs em JDBC
 - ✅ Rotas do Angular: qual rota abre qual tela (children, loadComponent) e para onde cada tela vai
   (router.navigate, routerLink); o Caminho termina em "depois, a tela vai para…"
+- ✅ Código duplicado (mockup 62, `Alt+Shift+X` ou `␣ =`): trechos de 6+ linhas repetidos em
+  Java, Kotlin, TS e JS (nomes de variáveis ignorados, testes de fora), lado a lado com o que muda
+  em amarelo; a IA extrai o código comum
 - Falta: a IA testada com a chave
 
 ## Depois

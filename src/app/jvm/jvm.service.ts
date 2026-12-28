@@ -4,9 +4,9 @@ import { EditorService } from '../editor/editor.service';
 import { IaService } from '../ia/ia.service';
 import { LayoutService } from '../layout/layout.service';
 import { MensagensService } from '../nucleo/mensagens.service';
-import { DumpDeThreads, FrameJvm, JvmRodando, MemoriaJvm, ponte, ThreadJvm } from '../nucleo/ponte';
+import { DumpDeThreads, FrameJvm, JvmRodando, MemoriaJvm, MetodoQuente, PerfilJvm, ponte, ThreadJvm } from '../nucleo/ponte';
 
-export type AbaJvm = 'threads' | 'memoria';
+export type AbaJvm = 'threads' | 'memoria' | 'perfil';
 
 /** Uma foto da memória (o histograma roda um GC completo antes: é o que está vivo). */
 export interface FotoDeMemoria extends MemoriaJvm {
@@ -40,6 +40,12 @@ export class JvmService {
   readonly dumpEm = signal<number | null>(null);
   /** As fotos de memória desta JVM (a última e a anterior servem para comparar). */
   readonly fotos = signal<FotoDeMemoria[]>([]);
+  /** O último perfil gravado (JFR) desta JVM. */
+  readonly perfil = signal<(PerfilJvm & { pid: number; em: number }) | null>(null);
+  /** Quanto tempo gravar o perfil. */
+  readonly duracao = signal(30);
+  /** Fim da gravação em andamento (para a barra de progresso). */
+  readonly gravandoAte = signal<number | null>(null);
   readonly carregando = signal<string | null>(null);
   readonly erro = signal<string | null>(null);
 
@@ -56,6 +62,16 @@ export class JvmService {
       m.set(nome, [...(m.get(nome) ?? []), a.caminho]);
     }
     return m;
+  });
+
+  /** Pacotes do código do projeto (das pastas `src/main/java`, `src/main/kotlin`…), para o perfil. */
+  readonly pacotes = computed(() => {
+    const p = new Set<string>();
+    for (const a of this.busca.indice()?.arquivos ?? []) {
+      const m = /(?:^|\/)src\/(?:main|test)\/(?:java|kotlin|groovy|scala)\/(.+)\/[^/]+\.(?:java|kt|groovy|scala)$/.exec(a.relativo);
+      if (m) p.add(m[1].replace(/\//g, '.'));
+    }
+    return p;
   });
 
   constructor() {
@@ -123,6 +139,7 @@ export class JvmService {
       this.pid.set(pid);
       this.dump.set(null);
       this.fotos.set([]);
+      this.perfil.set(null);
       this.info.set(null);
     }
     if (pid === null) return;
@@ -130,7 +147,7 @@ export class JvmService {
     await this.atualizar();
   }
 
-  /** Troca para a próxima JVM da lista (`p`). */
+  /** Troca para a próxima JVM da lista (`n`). */
   async proxima(): Promise<void> {
     const l = this.jvms();
     if (l.length < 2) return;
@@ -140,6 +157,7 @@ export class JvmService {
 
   /** Recarrega a aba aberta. */
   async atualizar(): Promise<void> {
+    if (this.aba() === 'perfil') return; // gravar leva tempo: só com `g`
     return this.aba() === 'threads' ? this.lerThreads() : this.novaFoto();
   }
 
@@ -167,7 +185,61 @@ export class JvmService {
 
   async trocarAba(aba: AbaJvm): Promise<void> {
     this.aba.set(aba);
-    if (aba === 'threads' ? !this.dump() : !this.foto()) await this.atualizar();
+    if (aba === 'threads' ? !this.dump() : aba === 'memoria' ? !this.foto() : false) await this.atualizar();
+  }
+
+  /** O método é do código do projeto? */
+  metodoDoProjeto(m: { classe: string }): boolean {
+    const fora = m.classe.split('$')[0];
+    return this.pacotes().has(fora.slice(0, Math.max(0, fora.lastIndexOf('.'))));
+  }
+
+  /** Grava `duracao` segundos de perfil (CPU e alocação) com o JFR. */
+  async gravarPerfil(): Promise<void> {
+    const pid = this.pid();
+    if (pid === null || this.gravandoAte()) return;
+    const segundos = this.duracao();
+    this.gravandoAte.set(Date.now() + segundos * 1000);
+    try {
+      await this.executar(`gravando ${segundos} s de perfil com o JFR…`, async () => {
+        const p = await ponte.jvm.perfil(pid, segundos, [...this.pacotes()]);
+        if (pid !== this.pid()) return;
+        this.perfil.set({ ...p, pid, em: Date.now() });
+      });
+    } finally {
+      this.gravandoAte.set(null);
+    }
+  }
+
+  /** Alterna a duração da gravação (10, 30, 60 s). */
+  trocarDuracao(): void {
+    const ops = [10, 30, 60];
+    this.duracao.set(ops[(ops.indexOf(this.duracao()) + 1) % ops.length]);
+  }
+
+  async salvarJfr(): Promise<void> {
+    const p = this.perfil();
+    if (!p) return;
+    await this.executar('copiando a gravação…', async () => {
+      this.mensagens.mostrar(`gravação salva em ${await ponte.jvm.salvarJfr(p.arquivo)} (abra no JDK Mission Control)`);
+    });
+  }
+
+  abrirMetodo(m: { classe: string; linha: number | null }): void {
+    const caminho = this.arquivoDaClasse(m.classe);
+    if (!caminho) return this.mensagens.alerta(`${m.classe} não é do projeto`);
+    this.layout.tela.set('editor');
+    void this.editor.abrir(caminho, m.linha ?? undefined);
+  }
+
+  async explicarMetodoLento(m: MetodoQuente): Promise<void> {
+    const p = this.perfil();
+    if (!p) return;
+    const pct = (n: number) => `${((n / Math.max(1, p.amostras)) * 100).toFixed(1)}%`;
+    const nome = (f: { classe: string; metodo: string; linha: number | null }) => `${f.classe}.${f.metodo}${f.linha ? `:${f.linha}` : ''}`;
+    const caminhos = m.quemChama.map((c) => `  ${pct(c.amostras)}: ${c.frames.map(nome).join(' ← ')}`).join('\n');
+    const chama = m.chama.map((c) => `  ${pct(c.amostras)}: ${nome(c.frames[0])}`).join('\n');
+    await this.perguntar(`Gravei ${p.segundos} s de perfil de CPU (JFR) da JVM ${this.atual()?.nome ?? ''}. O método ${nome(m)} aparece em ${pct(m.total)} das amostras (${pct(m.proprio)} no próprio método).\n\nQuem chama:\n${caminhos || '  (sem dados)'}\n\nO que ele chama:\n${chama || '  (nada: o tempo é dele mesmo)'}\n\nLeia o código desse método e diga por que ele demora e como deixá-lo mais rápido.`);
   }
 
   async rodarGc(): Promise<void> {

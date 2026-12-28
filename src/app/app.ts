@@ -88,12 +88,14 @@ import { ConfigService } from './config/config.service';
 import { InicioComponent } from './inicio/inicio.component';
 import { CoberturaComponent } from './cobertura/cobertura.component';
 import { TelaJvmComponent } from './jvm/tela-jvm.component';
+import { TelaAgentesComponent } from './agentes/tela-agentes.component';
+import { TelaDuplicadoComponent } from './duplicado/tela-duplicado.component';
 import { AberturaService } from './inicio/abertura';
 import { OpcoesExecucaoComponent } from './execucao/opcoes-execucao.component';
 
 @Component({
   selector: 'sd-raiz',
-  imports: [CoberturaComponent, TelaJvmComponent, VoltarComponent, HistoricoLocalComponent, HistoricoGitComponent, RecentesComponent, TrocarProjetoComponent, ProblemasComponent, MenuRodarComponent, MenuArvoreComponent, NovoArquivoComponent, PerguntaDoCompletarComponent, 
+  imports: [CoberturaComponent, TelaJvmComponent, TelaAgentesComponent, TelaDuplicadoComponent, VoltarComponent, HistoricoLocalComponent, HistoricoGitComponent, RecentesComponent, TrocarProjetoComponent, ProblemasComponent, MenuRodarComponent, MenuArvoreComponent, NovoArquivoComponent, PerguntaDoCompletarComponent, 
     NgTemplateOutlet, BarraTopoComponent, BarraStatusComponent, MenuLiderComponent, VimAjudaComponent, ArvoreComponent, EditorComponent, TerminalComponent,
     BuscaComponent, BuscaProjetoComponent, EscolhaComponent, GitComponent, DiffComponent, CommitComponent,
     GithubFormComponent, MergeComponent, ConexoesComponent, ResultadoSqlComponent, PerfilBancoComponent,
@@ -169,6 +171,8 @@ import { OpcoesExecucaoComponent } from './execucao/opcoes-execucao.component';
       @if (layout.tela() === 'historico-git') { <sd-historico-git class="tela-cheia" /> }
       @if (layout.tela() === 'endpoints') { <sd-tela-endpoints class="tela-cheia" /> }
       @if (layout.tela() === 'jvm') { <sd-tela-jvm class="tela-cheia" /> }
+      @if (layout.tela() === 'agentes') { <sd-tela-agentes class="tela-cheia" /> }
+      @if (layout.tela() === 'duplicado') { <sd-tela-duplicado class="tela-cheia" /> }
       @if (layout.tela() !== 'editor' && layout.tela() !== 'merge' && layout.disposicao().visiveis.ia) {
         <!-- A IA acompanha todas as telas cheias, do lado direito. -->
         <div class="divisor vertical" role="separator" aria-orientation="vertical" (pointerdown)="arrastarIa($event)"></div>

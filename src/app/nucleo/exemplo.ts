@@ -3,7 +3,7 @@
  * Serve para trabalhar no visual com dados parecidos com os dos mockups.
  * Nada aqui roda dentro do app.
  */
-import type { AnaliseArquitetura, DumpDeThreads, JvmRodando, MemoriaJvm, RelatorioDeCobertura, ResultadoTeste, ColunaDeTabela, Entrada, Indice, InfoConexao, MetadadosSpring, Ocorrencia, PedidoDeProjeto, PerfilBanco, ProjetoCriado, ResultadoSql, SchemaBanco, Simbolo } from './ponte';
+import type { AnaliseArquitetura, Duplicados, DumpDeThreads, PerfilJvm, JvmRodando, MemoriaJvm, RelatorioDeCobertura, ResultadoTeste, ColunaDeTabela, Entrada, Indice, InfoConexao, MetadadosSpring, Ocorrencia, PedidoDeProjeto, PerfilBanco, ProjetoCriado, ResultadoSql, SchemaBanco, Simbolo } from './ponte';
 import { expressaoDeBusca, OpcoesTexto, passaNaMascara, trechosEncontrados } from '../busca/texto';
 
 export const RAIZ_EXEMPLO = '/exemplo/feirinha-verde';
@@ -171,6 +171,55 @@ public class ReservaController {
     }
 }
 `,
+  [`${PACOTE}/relatorio/RelatorioService.java`]: `package br.com.feirinhaverde.relatorio;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+@Service
+public class RelatorioService {
+    private static final BigDecimal TAXA = new BigDecimal("0.08");
+    private final ReservaRepository reservas;
+
+    public RelatorioService(ReservaRepository reservas) {
+        this.reservas = reservas;
+    }
+
+    public BigDecimal totalDaFeira(long feiraId) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (Reserva r : reservas.daFeira(feiraId)) {
+            if (r.status() == Status.PAGA) {
+                BigDecimal taxa = r.valor().multiply(TAXA);
+                total = total.add(r.valor().subtract(taxa));
+            }
+        }
+        return total.setScale(2, RoundingMode.HALF_UP);
+    }
+}
+`,
+  [`${PACOTE}/pagamento/RepasseService.java`]: `package br.com.feirinhaverde.pagamento;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+@Service
+public class RepasseService {
+    private static final BigDecimal TAXA = new BigDecimal("0.08");
+    private final ReservaRepository reservas;
+
+    /** Quanto o feirante recebe no fim do mês. */
+    public BigDecimal repasse(long feiranteId) {
+        BigDecimal soma = BigDecimal.ZERO;
+        for (Reserva r : reservas.doFeirante(feiranteId)) {
+            if (r.status() == Status.PAGA) {
+                BigDecimal taxa = r.valor().multiply(TAXA);
+                soma = soma.add(r.valor().subtract(taxa));
+            }
+        }
+        return soma.setScale(2, RoundingMode.HALF_UP);
+    }
+}
+`,
   [`${PACOTE}/pagamento/PagamentoService.java`]: `package br.com.feirinhaverde.pagamento;
 
 @Service
@@ -284,6 +333,56 @@ export const exemplo = {
         { nome: 'br.com.feirinhaverde.banca.Banca', instancias: 412380, bytes: mb(19.8) },
         { nome: 'br.com.feirinhaverde.reserva.CacheDeReservas$Entrada', instancias: 412380, bytes: mb(13.2) },
         { nome: 'br.com.feirinhaverde.feira.Feira', instancias: 37, bytes: 2048 },
+      ],
+    };
+  },
+
+  /** Os trechos repetidos do projeto de exemplo (mockup 62). */
+  duplicados(): Duplicados {
+    const oc = (rel: string, marca: string, n: number) => {
+      const linhas = ARQUIVOS[rel].split('\n');
+      const ini = linhas.findIndex((l) => l.includes(marca)) + 1;
+      const sig: number[] = [];
+      for (let i = ini; sig.length < n; i++) if (!/^\s*}\s*$/.test(linhas[i - 1])) sig.push(i);
+      return { caminho: `${RAIZ_EXEMPLO}/${rel}`, relativo: rel, inicio: ini, fim: sig.at(-1)!, linhas: sig };
+    };
+    const ctrl = (rel: string, n: number, ini: number) => ({ caminho: `${RAIZ_EXEMPLO}/${rel}`, relativo: rel, inicio: ini, fim: ini + n - 1, linhas: Array.from({ length: n }, (_, i) => ini + i) });
+    return {
+      arquivos: 41,
+      linhasRepetidas: 46,
+      grupos: [
+        { linhas: 7, quaseIguais: true, ocorrencias: [oc(`${PACOTE}/relatorio/RelatorioService.java`, 'totalDaFeira', 7), oc(`${PACOTE}/pagamento/RepasseService.java`, 'BigDecimal repasse', 7)] },
+        { linhas: 14, quaseIguais: true, ocorrencias: [ctrl(`${PACOTE}/reserva/ReservaController.java`, 14, 52), ctrl(`${PACOTE}/checkin/CheckinController.java`, 14, 30), ctrl(`${PACOTE}/banca/BancaController.java`, 14, 71)] },
+        { linhas: 11, quaseIguais: false, ocorrencias: [ctrl('web/src/app/feira-lista.component.ts', 11, 40), ctrl('web/src/app/banca-lista.component.ts', 11, 38)] },
+        { linhas: 7, quaseIguais: true, ocorrencias: [ctrl(`${PACOTE}/pagamento/PagamentoCliente.java`, 7, 110), ctrl(`${PACOTE}/pagamento/EstornoCliente.java`, 7, 64)] },
+        { linhas: 6, quaseIguais: false, ocorrencias: [20, 44, 61, 90].map((i, n) => ctrl(`${PACOTE}/${['feira/FeiraMapper', 'banca/BancaMapper', 'reserva/ReservaMapper', 'checkin/CheckinMapper'][n]}.java`, 6, i)) },
+      ],
+    };
+  },
+
+  /** Um perfil de 30 s gravado com o JFR (mockup 60). */
+  perfilJvm(): PerfilJvm {
+    const f = (classe: string, metodo: string, linha: number | null = null) => ({ classe, metodo, linha });
+    const servidor = f('io.undertow.server.Connectors', 'executeRootHandler', 402);
+    const ctrl = f('br.com.feirinhaverde.reserva.ReservaController', 'criar', 12);
+    const lista = f('br.com.feirinhaverde.feira.FeiraService', 'listarAbertas', 25);
+    const m = (fr: ReturnType<typeof f>, proprio: number, total: number, quemChama: PerfilJvm['metodos'][0]['quemChama'] = [], chama: PerfilJvm['metodos'][0]['chama'] = []) => ({ ...fr, proprio, total, quemChama, chama });
+    return {
+      amostras: 1482, segundos: 30, doProjeto: 1067, bytesAlocados: 1.2 * 1024 ** 3, gcs: 3, arquivo: '/tmp/seedy.jfr',
+      metodos: [
+        m(f('br.com.feirinhaverde.feira.FeiraService', 'reservarBanca', 33), 465, 652,
+          [{ frames: [ctrl, servidor], amostras: 398 }, { frames: [f('br.com.feirinhaverde.pagamento.PagamentoService', 'enviar', 12), f('java.lang.Thread', 'run', 1583)], amostras: 254 }],
+          [{ frames: [f('java.util.regex.Pattern', 'matcher', 1180)], amostras: 267 }, { frames: [f('br.com.feirinhaverde.pagamento.PagamentoService', 'estornar', 9)], amostras: 143 }, { frames: [f('java.lang.String', 'format', 4455)], amostras: 98 }]),
+        m(f('java.util.regex.Pattern$Curly', 'match', 4339), 270, 270),
+        m(f('br.com.feirinhaverde.pagamento.PagamentoService', 'estornar', 9), 144, 413),
+        m(f('com.fasterxml.jackson.databind.ObjectMapper', 'writeValueAsString', 4105), 105, 187),
+        m(f('org.hibernate.loader.Loader', 'doQuery', 954), 79, 311),
+        m(lista, 33, 344, [{ frames: [f('br.com.feirinhaverde.feira.FeiraController', 'listar', 14), servidor], amostras: 344 }]),
+        m(f('java.lang.String', 'format', 4455), 30, 139),
+      ],
+      alocacao: [
+        { nome: 'byte[]', bytes: 412 * 1024 ** 2 }, { nome: 'java.lang.String', bytes: 196 * 1024 ** 2 },
+        { nome: 'br.com.feirinhaverde.banca.Banca', bytes: 121 * 1024 ** 2 }, { nome: 'java.lang.StringBuilder', bytes: 88 * 1024 ** 2 },
       ],
     };
   },

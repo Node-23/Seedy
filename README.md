@@ -65,7 +65,11 @@ covered, partial and untested lines in the editor margin and the least covered c
 
 A JVM screen shows the threads of the running server or app (deadlocks, who holds which lock, the
 stack with your code highlighted) and its memory (heap and the classes that keep growing between two
-snapshots), through the JDK's `jcmd`.
+snapshots), through the JDK's `jcmd`. Its profile tab records 10 to 60 s of Java Flight Recorder
+and shows the hottest methods (your code highlighted), who calls them and who allocates the most.
+
+A duplicate-code screen finds blocks of 6+ lines repeated across Java, Kotlin, TS and JS (even with
+renamed variables), side by side with what differs, and asks the AI to extract the common code.
 
 ![Tests screen with a detailed failure](docs/prints/testes.png)
 
@@ -82,7 +86,8 @@ snapshots), through the JDK's `jcmd`.
 - **Completion as you type (optional)**: ghost-text suggestions, from a model running on your computer
   (free, the code never leaves it) or through the Anthropic API. Seedy asks on first launch.
 - **AI (optional)**: Claude inside the IDE, or Claude Code connected to it. Code changes arrive as a
-  diff for you to accept or reject.
+  diff for you to accept or reject. Several AI agents can work at once, each in its own git worktree
+  and branch; you review each diff and merge or discard it (API key mode).
 - **Integrated terminal**, per-project TODO and bookmarks, `.env` variables, new project
   (Spring Boot, Java, Angular, React) and automatic updates.
 
@@ -101,6 +106,8 @@ changed.
 | `Alt+9` / `Ctrl+K` | Git / commit |
 | `Alt+Shift+D` | database |
 | `Alt+Shift+T` | tests |
+| `Alt+Shift+W` | parallel AI agents |
+| `Alt+Shift+X` | duplicate code |
 | `Alt+A` | AI panel |
 | `Alt+↑` / `Alt+↓` | add a cursor above / below |
 | `Alt+click` | add or remove a cursor (`Esc` goes back to one) |

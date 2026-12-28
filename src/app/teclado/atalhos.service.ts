@@ -41,6 +41,8 @@ import { AutomaticoService } from '../ia/automatico.service';
 import { TestesService } from '../testes/testes.service';
 import { CoberturaService } from '../cobertura/cobertura.service';
 import { JvmService } from '../jvm/jvm.service';
+import { AgentesService } from '../agentes/agentes.service';
+import { DuplicadoService } from '../duplicado/duplicado.service';
 import { EndpointsService } from '../endpoints/endpoints.service';
 import { AtualizacaoService } from '../atualizacao/atualizacao.service';
 import { VimAjudaService } from '../vim/vim-ajuda.component';
@@ -70,6 +72,8 @@ export const ACORDES_PADRAO: Record<string, string> = {
   scripts: 'alt+shift+j',
   testes: 'alt+shift+t',
   jvm: 'alt+shift+i',
+  agentes: 'alt+shift+w',
+  duplicado: 'alt+shift+x',
   endpoints: 'alt+shift+e',
   vim: 'alt+shift+v',
   atualizar: 'alt+shift+u',
@@ -177,6 +181,8 @@ export class AtalhosService {
   private readonly testes = inject(TestesService);
   private readonly cobertura = inject(CoberturaService);
   private readonly jvm = inject(JvmService);
+  private readonly agentes = inject(AgentesService);
+  private readonly duplicado = inject(DuplicadoService);
   private readonly endpoints = inject(EndpointsService);
   private readonly atualizacao = inject(AtualizacaoService);
   private readonly vimAjuda = inject(VimAjudaService);
@@ -270,7 +276,9 @@ export class AtalhosService {
     { id: 'markdown', tecla: 'W', rotulo: 'Markdown: ao vivo ou fonte', disponivel: true, executar: () => this.editor.alternarMarkdown() },
     { id: 'recentes', tecla: 'u', rotulo: 'arquivos recentes', disponivel: true, executar: () => this.recentes.abrir() },
     { id: 'cobertura', tecla: '%', rotulo: 'cobertura dos testes (JaCoCo): painel e margem', disponivel: true, executar: () => this.cobertura.alternar() },
-    { id: 'jvm', tecla: '#', rotulo: 'JVM rodando: threads, deadlock e memória', disponivel: true, executar: () => void this.jvm.alternar() },
+    { id: 'jvm', tecla: '#', rotulo: 'JVM rodando: threads, deadlock, memória e perfil', disponivel: true, executar: () => void this.jvm.alternar() },
+    { id: 'agentes', tecla: '&', rotulo: 'agentes de IA em paralelo (cada um num worktree)', disponivel: true, executar: () => this.agentes.alternar() },
+    { id: 'duplicado', tecla: '=', rotulo: 'código duplicado no projeto', disponivel: true, executar: () => void this.duplicado.alternar() },
     { id: 'problemas', tecla: 'X', rotulo: 'problemas do projeto (erros e avisos)', disponivel: true, executar: () => this.layout.alternar('problemas') },
     { id: 'proximo-problema', tecla: 'K', rotulo: 'ir para o próximo erro', disponivel: true, executar: () => void this.problemas.proximo(1) },
     { id: 'rodar-no-cursor', tecla: 'Z', rotulo: 'rodar o teste ou a main do cursor', disponivel: true, executar: () => void this.margem.noCursor(false) },

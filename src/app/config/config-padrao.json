@@ -28,6 +28,7 @@
     "modo": "chave",
     "automatico": false,
     "conferir": true,
-    "plano": true
+    "plano": true,
+    "agentes": 3
   }
 }

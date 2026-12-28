@@ -61,6 +61,9 @@ Referência visual de todas as telas. **Toda tela nova deve seguir estes mockups
 | Cobertura de testes: margem no editor e painel (␣ %) (`fontes/Cobertura.dc.html`) | [57-cobertura.png](57-cobertura.png) | ✅ |
 | JVM rodando: threads e deadlock (Alt+Shift+I) (`fontes/JvmThreads.dc.html`) | [58-jvm-threads.png](58-jvm-threads.png) | ✅ |
 | JVM rodando: memória e classes que crescem (`fontes/JvmMemoria.dc.html`) | [59-jvm-memoria.png](59-jvm-memoria.png) | ✅ |
+| JVM rodando: perfil de CPU e alocação com JFR (`fontes/JvmPerfil.dc.html`) | [60-jvm-perfil.png](60-jvm-perfil.png) | ✅ |
+| Agentes de IA em paralelo, cada um num worktree (Alt+Shift+W) (`fontes/Agentes.dc.html`) | [61-agentes.png](61-agentes.png) | ✅ |
+| Código duplicado lado a lado (Alt+Shift+X) (`fontes/Duplicado.dc.html`) | [62-duplicado.png](62-duplicado.png) | ✅ |
 | Variáveis do `.env` nas opções de execução e a pergunta de qual arquivo usar (`fontes/Env.dc.html`) | [26-env.png](26-env.png) | ✅ |
 | Mandar itens para o chat da IA (chips removíveis, ⌃⇧A e menu do botão direito) (`fontes/IaAnexos.dc.html`) | [25-ia-anexos.png](25-ia-anexos.png) | ✅ |
 

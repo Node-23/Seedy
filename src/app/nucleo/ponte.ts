@@ -506,6 +506,55 @@ export interface MemoriaJvm {
   classes: { nome: string; instancias: number; bytes: number }[];
 }
 
+export interface FramePerfil {
+  classe: string;
+  metodo: string;
+  linha: number | null;
+}
+
+export interface MetodoQuente extends FramePerfil {
+  proprio: number;
+  total: number;
+  /** Até 3 caminhos (o chamador mais perto primeiro). */
+  quemChama: { frames: FramePerfil[]; amostras: number }[];
+  chama: { frames: FramePerfil[]; amostras: number }[];
+}
+
+/** Perfil de CPU e alocação gravado com o JFR. */
+export interface PerfilJvm {
+  amostras: number;
+  segundos: number;
+  doProjeto: number;
+  metodos: MetodoQuente[];
+  alocacao: { nome: string; bytes: number }[];
+  bytesAlocados: number;
+  gcs: number;
+  arquivo: string;
+}
+
+export interface OcorrenciaDuplicada {
+  caminho: string;
+  relativo: string;
+  inicio: number;
+  fim: number;
+  /** As linhas com conteúdo do trecho (as que se comparam lado a lado). */
+  linhas: number[];
+}
+
+/** Um trecho repetido e os lugares onde aparece. */
+export interface GrupoDuplicado {
+  linhas: number;
+  ocorrencias: OcorrenciaDuplicada[];
+  /** Só os nomes mudam de um lugar para outro. */
+  quaseIguais: boolean;
+}
+
+export interface Duplicados {
+  grupos: GrupoDuplicado[];
+  arquivos: number;
+  linhasRepetidas: number;
+}
+
 /** Uma release do Seedy mais nova que esta versão. */
 export interface AtualizacaoInfo {
   versao: string;
@@ -683,6 +732,16 @@ export const ponte = {
 
   async branchAtual(raiz: string): Promise<string | null> {
     return noApp() ? invoke<string | null>('branch_atual', { raiz }) : 'develop';
+  },
+
+  /** Trechos de código repetidos no projeto (Java, Kotlin, TS e JS, sem os testes). */
+  async duplicados(raiz: string): Promise<Duplicados> {
+    return noApp() ? invoke<Duplicados>('duplicados_achar', { raiz }) : new Promise((ok) => setTimeout(() => ok(exemplo.duplicados()), 600));
+  },
+
+  /** Pasta das cópias (worktrees) dos agentes de IA deste projeto. */
+  async agentesPasta(raiz: string): Promise<string> {
+    return noApp() ? invoke<string>('agentes_pasta', { raiz }) : '/home/voce/.config/seedy/agentes/feirinha-verde-1a2b3c4d';
   },
 
   /** Roda `git <args>` na pasta (sem pasta: `clone`). No modo navegador não há git. */
@@ -986,6 +1045,9 @@ export const ponte = {
     threads: async (pid: number): Promise<DumpDeThreads> => (noApp() ? invoke<DumpDeThreads>('jvm_threads', { pid }) : exemplo.threadsJvm()),
     memoria: async (pid: number): Promise<MemoriaJvm> => (noApp() ? invoke<MemoriaJvm>('jvm_memoria', { pid }) : exemplo.memoriaJvm()),
     gc: async (pid: number): Promise<void> => (noApp() ? invoke<void>('jvm_gc', { pid }) : undefined),
+    perfil: async (pid: number, segundos: number, pacotes: string[]): Promise<PerfilJvm> =>
+      noApp() ? invoke<PerfilJvm>('jvm_perfil', { pid, segundos, pacotes }) : new Promise((ok) => setTimeout(() => ok(exemplo.perfilJvm()), 1500)),
+    salvarJfr: async (arquivo: string): Promise<string> => (noApp() ? invoke<string>('jvm_salvar_jfr', { arquivo }) : '~/Downloads/seedy.jfr'),
     heapDump: async (pid: number, nome: string): Promise<string> => (noApp() ? invoke<string>('jvm_heap_dump', { pid, nome }) : `~/Downloads/${nome}`),
   },
 

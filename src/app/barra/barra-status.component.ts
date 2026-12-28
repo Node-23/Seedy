@@ -1,5 +1,7 @@
 import { MenuService } from '../menu/menu.service';
 import { JvmService } from '../jvm/jvm.service';
+import { AgentesService } from '../agentes/agentes.service';
+import { DuplicadoService } from '../duplicado/duplicado.service';
 import { CoberturaService, porcento } from '../cobertura/cobertura.service';
 import { AnexosService } from '../ia/anexos.service';
 import { EndpointsService } from '../endpoints/endpoints.service';
@@ -109,12 +111,28 @@ const NOMES_MODO: Record<string, string> = {
         @if (docker.composeDoProjeto(); as c) { <span class="segmento com-divisa-esq suave">compose {{ c }}</span> }
       } @else if (layout.tela() === 'jvm') {
         <span class="segmento dicas-merge">
-          <span><span class="tecla">t</span> threads</span> <span><span class="tecla">m</span> memória</span>
-          <span><span class="tecla">r</span> atualizar</span> <span><span class="tecla">esc</span> editor</span>
+          <span><span class="tecla">t</span> threads</span> <span><span class="tecla">m</span> memória</span> <span><span class="tecla">p</span> perfil</span>
+          <span><span class="tecla">n</span> outra JVM</span> <span><span class="tecla">esc</span> editor</span>
         </span>
         <span class="espaco"></span>
         @if (jvm.atual(); as j) { <span class="segmento com-divisa-esq">{{ j.nome }}@if (tempoDaJvm(); as tempo) { · rodando há {{ tempo }}}</span> }
         <span class="segmento com-divisa-esq">Alt+Shift+I</span>
+      } @else if (layout.tela() === 'agentes') {
+        <span class="segmento dicas-merge">
+          <span><span class="tecla">n</span> novo</span> <span><span class="tecla">m</span> juntar</span>
+          <span><span class="tecla">x</span> descartar</span> <span><span class="tecla">esc</span> editor</span>
+        </span>
+        <span class="espaco"></span>
+        @if (agentes.atual(); as a) { <span class="segmento com-divisa-esq">{{ a.base }}</span> }
+        <span class="segmento com-divisa-esq">Alt+Shift+W</span>
+      } @else if (layout.tela() === 'duplicado') {
+        <span class="segmento dicas-merge">
+          <span><span class="tecla">j k</span> trecho</span> <span><span class="tecla">tab</span> outro lugar</span>
+          <span><span class="tecla">a</span> extrair com a IA</span> <span><span class="tecla">esc</span> editor</span>
+        </span>
+        <span class="espaco"></span>
+        @if (duplicado.grupos().length) { <span class="segmento com-divisa-esq aviso-texto">⧉ {{ duplicado.grupos().length }} duplicados</span> }
+        <span class="segmento com-divisa-esq">Alt+Shift+X</span>
       } @else if (layout.tela() === 'debug') {
         <span class="segmento dicas-merge">
           <span><span class="tecla">F9</span> continuar</span> <span><span class="tecla">F8</span> passar</span>
@@ -286,6 +304,8 @@ export class BarraStatusComponent {
   protected readonly vimAjuda = inject(VimAjudaService);
   protected readonly naTelaGit = computed(() => this.layout.tela() === 'git');
   protected readonly jvm = inject(JvmService);
+  protected readonly agentes = inject(AgentesService);
+  protected readonly duplicado = inject(DuplicadoService);
   protected readonly cobertura = inject(CoberturaService);
   protected readonly pctCobertura = porcento;
   /** "47 min" desde que a JVM subiu (o uptime lido + o tempo desde a leitura). */
@@ -297,10 +317,10 @@ export class BarraStatusComponent {
   }
 
   protected readonly modoDaTela = computed(() =>
-    this.todo.aberto() ? 'todo' : this.layout.tela().startsWith('historico') ? 'git' : this.layout.tela() === 'git' ? 'git' : this.layout.tela() === 'merge' ? 'merge' : this.layout.tela() === 'debug' ? 'debug' : this.layout.tela() === 'containers' ? 'docker' : this.layout.tela() === 'entender' ? 'entender' : this.layout.tela() === 'config' ? 'entender' : this.layout.tela() === 'testes' ? 'testes' : this.layout.tela() === 'endpoints' ? 'testes' : this.layout.tela() === 'jvm' ? 'jvm' : this.buscando() ? 'busca' : this.editor.modo(),
+    this.todo.aberto() ? 'todo' : this.layout.tela().startsWith('historico') ? 'git' : this.layout.tela() === 'git' ? 'git' : this.layout.tela() === 'merge' ? 'merge' : this.layout.tela() === 'debug' ? 'debug' : this.layout.tela() === 'containers' ? 'docker' : this.layout.tela() === 'entender' ? 'entender' : this.layout.tela() === 'config' ? 'entender' : this.layout.tela() === 'testes' ? 'testes' : this.layout.tela() === 'endpoints' ? 'testes' : this.layout.tela() === 'jvm' ? 'jvm' : this.layout.tela() === 'agentes' ? 'agentes' : this.layout.tela() === 'duplicado' ? 'duplicado' : this.buscando() ? 'busca' : this.editor.modo(),
   );
   protected readonly rotuloDoModo = computed(() =>
-    this.todo.aberto() ? 'TODO' : this.layout.tela().startsWith('historico') ? 'HISTÓRICO' : this.layout.tela() === 'git' ? 'GIT' : this.layout.tela() === 'merge' ? 'MERGE' : this.layout.tela() === 'debug' ? 'DEBUG' : this.layout.tela() === 'containers' ? 'DOCKER' : this.layout.tela() === 'entender' ? this.entender.aba().toUpperCase() : this.layout.tela() === 'config' ? 'CONFIG' : this.layout.tela() === 'testes' ? 'TESTES' : this.layout.tela() === 'jvm' ? 'JVM' : this.layout.tela() === 'endpoints' ? 'REQUISIÇÕES' : this.buscando() ? 'BUSCA' : this.nomeModo(),
+    this.todo.aberto() ? 'TODO' : this.layout.tela().startsWith('historico') ? 'HISTÓRICO' : this.layout.tela() === 'git' ? 'GIT' : this.layout.tela() === 'merge' ? 'MERGE' : this.layout.tela() === 'debug' ? 'DEBUG' : this.layout.tela() === 'containers' ? 'DOCKER' : this.layout.tela() === 'entender' ? this.entender.aba().toUpperCase() : this.layout.tela() === 'config' ? 'CONFIG' : this.layout.tela() === 'testes' ? 'TESTES' : this.layout.tela() === 'jvm' ? 'JVM' : this.layout.tela() === 'agentes' ? 'AGENTES' : this.layout.tela() === 'duplicado' ? 'DUPLICADO' : this.layout.tela() === 'endpoints' ? 'REQUISIÇÕES' : this.buscando() ? 'BUSCA' : this.nomeModo(),
   );
   protected readonly buscando = computed(() => this.busca.aberta() || this.buscaProjeto.aberta());
 

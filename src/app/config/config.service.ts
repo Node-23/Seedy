@@ -32,6 +32,8 @@ export interface Config {
     conferir?: boolean;
     /** false: a IA não mostra um plano para aprovar em pedidos grandes (só com /plano). */
     plano?: boolean;
+    /** Quantos agentes de IA (Alt+Shift+W) trabalham ao mesmo tempo; os outros esperam na fila. */
+    agentes?: number;
     /** Completar enquanto digita. Ausente = ainda não perguntou. Só vale no seedy.json global. */
     completar?: 'desligado' | 'local' | 'api';
     /** false: só sugere quando pedido (Alt+\). */
