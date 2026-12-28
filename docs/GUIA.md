@@ -510,6 +510,8 @@ src/                         interface (Angular)
   app/servidor/              servidores: perfis, painel e log (stack clicável), depurador (DAP), breakpoints
   app/banco/                 conexões, formulário, grade de resultado, SQL (divisão, autocompletar)
   app/ia/                    IA: painel, ferramentas da IDE, MCP, revisão de alterações, chat do merge
+  app/cobertura/             cobertura dos testes (JaCoCo): margem do editor, painel e chip da statusline
+  app/jvm/                   tela da JVM rodando: threads, deadlock, memória e fotos para comparar
   app/escolha/               janela de escolha (uma ou várias opções), usada por quem precisa perguntar
   app/teclado/               atalhos
   styles.css                 todo o visual (só usa as variáveis do tema)
@@ -526,6 +528,8 @@ src-tauri/                   núcleo (Rust)
   src/busca.rs               índice de arquivos/símbolos Java e busca de texto
   src/java.rs                acha os JDKs, baixa e verifica o jdtls e o Lombok (agente do jdtls), processo e canal LSP
   src/observador.rs          observa a pasta do projeto (mudanças feitas fora do editor)
+  src/cobertura.rs           lê os relatórios do JaCoCo (linhas e ramos por arquivo) e o init script do Gradle
+  src/jvm.rs                 jcmd: lista as JVMs, threads (locks e deadlock), histograma, heap, GC e heap dump
 ```
 
 Sem plugins: cada funcionalidade é um módulo interno. Para mudar algo, muda o código.

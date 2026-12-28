@@ -13,6 +13,7 @@ import {
 import { ligarMarkdownVivo } from './markdown-vivo';
 import { ligarCursoresNoVim } from './cursores';
 import { RodarMargemService } from './rodar-margem.service';
+import { CoberturaService } from '../cobertura/cobertura.service';
 import { HistoricoService } from '../historico/historico.service';
 import { monaco } from './monaco';
 import { initVimMode, VimMode } from '../../vendor/monaco-vim';
@@ -81,6 +82,10 @@ let exDefinidos = false;
               <button [class.sel]="!editor.markdownAoVivo()" [attr.aria-pressed]="!editor.markdownAoVivo()" (click)="editor.mostrarMarkdown(false)">fonte</button>
             </span>
             <kbd>{{ teclaDoMarkdown() }}</kbd>
+          }
+          @if (cobertura.margem() && buffer() && cobertura.do(buffer()!.caminho)) {
+            <span class="espaco"></span>
+            <span class="cob-legenda"><span><i class="sim"></i>coberta</span><span><i class="parte"></i>parte dos ramos</span><span><i class="nao"></i>não rodou</span></span>
           }
         </div>
       }
@@ -248,6 +253,7 @@ export class EditorComponent {
       });
       this.markdown = ligarMarkdownVivo(instancia, () => this.editor.markdownAoVivo() && this.editor.ehMarkdown(this.editor.bufferDoPainel(painel)));
       this.executaveis = this.margem.ligar(instancia);
+      this.cobertas = this.cobertura.ligar(instancia);
       this.instancia.set(instancia);
       instancia.setModel(this.buffer()?.modelo ?? null);
 
@@ -314,6 +320,7 @@ export class EditorComponent {
         dica.dispose();
         this.markdown?.dispose();
         this.executaveis?.dispose();
+        this.cobertas?.dispose();
         instancia.dispose();
         barraVim.remove();
       });
@@ -358,6 +365,13 @@ export class EditorComponent {
       if (this.instancia()) queueMicrotask(() => this.executaveis?.atualizar());
     });
 
+    // A faixa de cobertura (JaCoCo): ao trocar de arquivo, de relatório ou ligar/desligar.
+    effect(() => {
+      this.buffer();
+      this.cobertura.versao();
+      if (this.instancia()) queueMicrotask(() => this.cobertas?.atualizar());
+    });
+
     // Fonte do código vem do tema.
     effect(() => {
       const t = this.tema.tema();
@@ -368,8 +382,10 @@ export class EditorComponent {
 
   private markdown: ReturnType<typeof ligarMarkdownVivo> | null = null;
   private readonly margem = inject(RodarMargemService);
+  protected readonly cobertura = inject(CoberturaService);
   private readonly historico = inject(HistoricoService);
   private executaveis: ReturnType<RodarMargemService['ligar']> | null = null;
+  private cobertas: ReturnType<CoberturaService['ligar']> | null = null;
 
   private opcoesDeFonte(t: ReturnType<TemaService['tema']>): monaco.editor.IEditorOptions {
     const f = t.fontes.codigo;

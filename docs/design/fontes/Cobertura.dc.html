@@ -1,0 +1,157 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Cobertura de testes — Seedy</title>
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@300;400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; background: #19191B; }
+  .tela { width: 1440px; height: 900px; box-sizing: border-box; padding: 14px; display: flex; flex-direction: column; gap: 12px; background: #19191B; color: #E9E2D3; font-family: 'Martian Mono', ui-monospace, monospace; font-size: 12px; }
+  .janela { border: 2px solid #0B0B0C; border-radius: 14px; background: #2A2A2D; box-shadow: 4px 4px 0 #0B0B0C; overflow: hidden; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .faixa { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-bottom: 2px solid #0B0B0C; flex-shrink: 0; }
+  .rotulo { font-size: 11px; letter-spacing: .14em; color: #A29D93; }
+  .suave { color: #A29D93; } .dest { color: #9CD7BA; } .e { flex: 1; }
+  kbd { font-family: inherit; font-size: 10.5px; padding: 1px 6px; border-radius: 5px; background: #19191B; color: #A29D93; border: 1px solid #0B0B0C; white-space: nowrap; }
+  svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .topo { display: flex; align-items: center; gap: 10px; height: 40px; flex-shrink: 0; }
+  .quad { width: 40px; height: 40px; box-sizing: border-box; border: 2px solid #0B0B0C; border-radius: 10px; background: #2A2A2D; box-shadow: 3px 3px 0 #0B0B0C; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #A29D93; }
+  .quad.on { background: #333337; color: #9CD7BA; }
+  .chip { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border: 2px solid #0B0B0C; border-radius: 10px; background: #2A2A2D; box-shadow: 3px 3px 0 #0B0B0C; font-size: 13px; }
+  .meio { flex: 1; min-height: 0; display: flex; gap: 12px; }
+  .icones { display: flex; flex-direction: column; gap: 10px; }
+  .arv div { height: 26px; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+  .status { height: 30px; flex-shrink: 0; border: 2px solid #0B0B0C; border-radius: 10px; background: #2A2A2D; display: flex; align-items: stretch; overflow: hidden; white-space: nowrap; }
+  .status span { display: flex; align-items: center; padding: 0 12px; gap: 6px; border-right: 2px solid #0B0B0C; }
+  .status .modo { background: #9CD7BA; color: #16171C; font-weight: 700; letter-spacing: .08em; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 9px; border: 2px solid #0B0B0C; background: #2A2A2D; box-shadow: 2px 2px 0 #0B0B0C; font-size: 11px; white-space: nowrap; }
+  
+
+  .tela { position: relative; }
+  .codigo { flex: 1; min-height: 0; padding: 10px 0; background: #222225; font-size: 13px; line-height: 20px; white-space: pre; overflow: hidden; }
+  .l { display: flex; height: 20px; }
+  .l .n { width: 52px; flex-shrink: 0; text-align: right; padding-right: 22px; color: #A29D93; }
+  .l.atual { background: #333337; }
+  .l.atual .n { color: #9CD7BA; text-align: left; padding-left: 20px; width: 30px; }
+  .s { color: #B7D39C; } .c { color: #E8C979; } .k { color: #E3A9CC; } .d { color: #9CD7BA; }
+  .fantasma { color: #A29D93; font-style: italic; opacity: .72; }
+  .cursor { display: inline-block; width: 2px; height: 17px; margin-bottom: -3px; background: #9CD7BA; }
+  .dica { position: absolute; display: flex; align-items: center; gap: 14px; height: 30px; padding: 0 12px; border: 2px solid #0B0B0C; border-radius: 9px; background: #2A2A2D; box-shadow: 3px 3px 0 #0B0B0C; font-size: 11px; white-space: nowrap; }
+  .status .ia-local { color: #9CD7BA; }
+  .barrinha { width: 90px; height: 8px; border-radius: 4px; background: #19191B; border: 1px solid #0B0B0C; overflow: hidden; }
+  .barrinha i { display: block; height: 100%; background: #9CD7BA; }
+  .veu { position: absolute; inset: 0; background: rgba(11,11,12,.55); }
+  .pop { position: absolute; left: 370px; top: 130px; width: 700px; }
+  .pop .corpo { padding: 18px 22px; line-height: 1.75; font-size: 11.5px; }
+  .item { display: flex; gap: 12px; padding: 9px 0; border-top: 1px solid #333337; }
+  .item b { display: block; } .item small { display: block; font-size: 10.5px; color: #A29D93; }
+  .item .tam { margin-left: auto; color: #A29D93; white-space: nowrap; }
+  .pop .acoes { display: flex; gap: 10px; padding: 12px 22px; border-top: 2px solid #0B0B0C; align-items: center; }
+  .btn.p { background: #9CD7BA; color: #16171C; font-weight: 700; }
+  .nav { width: 240px; border-right: 2px solid #0B0B0C; padding: 10px 0; display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }
+  .nav div { height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+  .nav div.on { background: #333337; box-shadow: inset 3px 0 0 #9CD7BA; }
+  .nav p { margin: 0; padding: 0 14px; font-size: 11px; line-height: 18px; }
+  .aba { flex: 1; min-width: 0; padding: 20px 28px 0; display: flex; flex-direction: column; gap: 12px; }
+  .grupo { font-size: 11px; letter-spacing: .14em; color: #A29D93; margin-top: 2px; }
+  .op { border: 2px solid #0B0B0C; border-radius: 12px; background: #222225; padding: 12px 16px; font-size: 12px; line-height: 1.7; }
+  .op.on { border-color: #9CD7BA; }
+  .op .t { display: flex; align-items: center; gap: 10px; }
+  .radio { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #A29D93; flex-shrink: 0; }
+  .on .radio { border-color: #9CD7BA; background: radial-gradient(#9CD7BA 0 3px, transparent 4px); }
+  .tag { font-size: 10.5px; color: #A29D93; }
+  .op .estado { font-size: 11px; color: #A29D93; margin: 4px 0 0 22px; }
+  .linha { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-top: 1px solid #333337; font-size: 12px; }
+  .chave { margin-left: auto; padding: 2px 10px; border-radius: 6px; border: 1px solid #0B0B0C; background: #19191B; color: #9CD7BA; }
+  .rodape { margin: auto -28px 0; border-top: 2px solid #0B0B0C; padding: 10px 16px; font-size: 11px; color: #A29D93; }
+
+  .ctx { position: absolute; z-index: 5; border: 2px solid #0B0B0C; border-radius: 12px; background: #333337; box-shadow: 4px 4px 0 #0B0B0C; padding: 6px; font-size: 12px; }
+  .ctx .tit { padding: 4px 8px 6px; font-size: 11px; letter-spacing: .1em; color: #A29D93; white-space: nowrap; }
+  .it { display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 8px; border-radius: 7px; white-space: nowrap; }
+  .it.on { background: #2A2A2D; box-shadow: inset 3px 0 0 #9CD7BA; }
+  .it .m { width: 26px; text-align: center; font-size: 10px; color: #A29D93; }
+  .it kbd { margin-left: auto; }
+  .sep { height: 2px; margin: 4px 0; background: #0B0B0C; }
+  .veu { position: absolute; inset: 0; background: rgba(11,11,12,.55); }
+  .pop { position: absolute; left: 400px; top: 160px; width: 640px; }
+  .pop .corpo { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; font-size: 12px; }
+  .campo { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 2px solid #9CD7BA; border-radius: 10px; background: #19191B; font-size: 13px; }
+  .campo .cursor { width: 2px; height: 18px; background: #9CD7BA; }
+  .tipos { border: 2px solid #0B0B0C; border-radius: 10px; background: #222225; padding: 4px; }
+  .caminho { font-size: 11px; color: #A29D93; line-height: 1.7; }
+  .caminho b { color: #E9E2D3; font-weight: 400; }
+  .previa { border: 2px solid #0B0B0C; border-radius: 10px; background: #19191B; padding: 10px 14px; font-size: 11.5px; line-height: 1.7; white-space: pre; }
+  .pop .acoes { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-top: 2px solid #0B0B0C; font-size: 10.5px; }
+  .btn.p { background: #9CD7BA; color: #16171C; font-weight: 700; }
+  .k { color: #E3A9CC; } .d { color: #9CD7BA; }
+
+  .arv .sel { background: #333337; box-shadow: inset 3px 0 0 #9CD7BA; }
+  .codigo .l { position: relative; }
+  .l .g { position: absolute; left: 8px; top: 0; height: 20px; display: flex; align-items: center; color: #B7D39C; font-size: 11px; }
+  .l .g.verm { color: #EE8C84; }
+  .l.marcada { background: #333337; }
+  .l.erro-l { background: #3A2A2B; }
+  .onda { text-decoration: underline wavy #EE8C84; text-underline-offset: 3px; }
+  .onda-a { text-decoration: underline wavy #E8C979; text-underline-offset: 3px; }
+  .erro { color: #EE8C84; } .aviso { color: #E8C979; } .suc { color: #B7D39C; } .azul { color: #92A9E1; }
+  .lista { padding: 6px; }
+  .rec { display: flex; align-items: center; gap: 12px; height: 32px; padding: 0 12px; border-radius: 8px; font-size: 12px; }
+  .rec.on { background: #333337; box-shadow: inset 3px 0 0 #9CD7BA; }
+  .rec .m { width: 26px; text-align: center; font-size: 10px; color: #A29D93; }
+  .rec .onde { font-size: 11px; color: #A29D93; white-space: nowrap; overflow: hidden; }
+  .rec kbd { margin-left: auto; }
+  .prob { display: flex; align-items: center; gap: 12px; height: 28px; padding: 0 14px; font-size: 12px; white-space: nowrap; }
+  .prob.arq { color: #A29D93; }
+  .prob.arq b { color: #E9E2D3; }
+  .prob.on { background: #333337; box-shadow: inset 3px 0 0 #9CD7BA; }
+  .prob .pos { margin-left: auto; color: #A29D93; font-size: 11px; }
+  .filtros { display: flex; border: 2px solid #0B0B0C; border-radius: 8px; overflow: hidden; font-size: 11px; }
+  .filtros span { padding: 2px 10px; color: #A29D93; }
+  .filtros span.on { background: #9CD7BA; color: #16171C; font-weight: 700; }
+
+
+  .codigo .l { position: relative; }
+  .l .n { width: 52px; padding-right: 26px; }
+  .l .cob { position: absolute; left: 58px; top: 0; width: 5px; height: 20px; }
+  .cob.s { background: #B7D39C; } .cob.x { background: #EE8C84; } .cob.p { background: #E8C979; }
+  .l.nao { background: #3A2A2B; } .l.parc { background: #3A3527; }
+  .dica { position: absolute; display: flex; align-items: center; gap: 12px; height: 30px; padding: 0 12px; border: 2px solid #0B0B0C; border-radius: 9px; background: #333337; box-shadow: 3px 3px 0 #0B0B0C; font-size: 11px; white-space: nowrap; }
+  .grande { font-size: 30px; font-weight: 700; color: #9CD7BA; }
+  .barra { height: 10px; border-radius: 5px; background: #19191B; border: 2px solid #0B0B0C; overflow: hidden; }
+  .barra i { display: block; height: 100%; background: #9CD7BA; }
+  .cl { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 14px; font-size: 12px; white-space: nowrap; }
+  .cl.on { background: #333337; box-shadow: inset 3px 0 0 #9CD7BA; }
+  .cl .pac { color: #A29D93; font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
+  .cl .mini { width: 70px; height: 6px; border-radius: 3px; background: #19191B; border: 1px solid #0B0B0C; overflow: hidden; margin-left: auto; flex-shrink: 0; }
+  .cl .mini i { display: block; height: 100%; }
+  .cl .pct { width: 38px; text-align: right; flex-shrink: 0; }
+  .legenda { display: flex; gap: 14px; font-size: 10.5px; color: #A29D93; }
+  .legenda i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+  .status .cobchip { color: #9CD7BA; }
+
+</style></head><body>
+<div class="tela">
+<div class="topo"><span class="quad"><svg width="28" height="28" viewBox="1011 150 614 614"><path fill="#9CD7BA" fill-rule="evenodd" d="M1011 326C1055 322 1105 322 1145 335C1215 358 1262 420 1283 486C1289 430 1310 375 1340 322C1385 245 1460 200 1625 188C1620 262 1596 345 1546 400C1503 448 1455 465 1400 478C1355 492 1322 515 1313 552C1311 595 1315 640 1315 678C1305 700 1286 712 1263 726C1270 690 1274 640 1272 590C1258 540 1228 528 1178 520C1130 512 1095 490 1060 440C1030 398 1017 362 1011 326ZM1488 311C1425 335 1375 375 1345 425C1320 468 1311 505 1313 550C1320 520 1330 490 1345 465C1378 405 1425 355 1488 311ZM1137 405C1190 425 1235 460 1257 505C1268 527 1272 553 1272 580C1262 545 1250 525 1232 503C1205 465 1175 430 1137 405Z"/></svg></span><span class="chip"><b>Feirinha-Backend</b><span class="suave">master</span></span><span class="e"></span><span class="suave" style="display:flex;gap:22px;font-size:13px;padding-right:6px"><span>–</span><span>□</span><span>×</span></span></div>
+  
+  <div class="meio">
+    <div class="icones"><span class="quad"><svg class="i" viewBox="0 0 24 24"><path d="M3 18V6a1 1 0 0 1 1-1h5l2 2.5h9a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="8" height="11" rx="4"/><path d="M12 8V5M8 12H4M20 12h-4M8 17l-3 2M16 17l3 2"/></svg></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><circle cx="7" cy="6" r="2.2"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="8" r="2.2"/><path d="M7 8.2v7.6M17 10.2c0 3.6-5 3.2-10 5.6"/></svg></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4z"/></svg></span><span style="height:2px;margin:0 8px;background:#333337"></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><path d="M5 8l4 4-4 4M12 17h6"/></svg></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="6" rx="2"/><rect x="4" y="13" width="16" height="6" rx="2"/></svg></span><span class="quad"><svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v12c0 1.5 3 2.8 7 2.8s7-1.3 7-2.8V6M5 12c0 1.5 3 2.8 7 2.8s7-1.3 7-2.8"/></svg></span></div>
+
+    <div class="janela e">
+      <div class="faixa"><span class="suave">src › main › java › com › mana › fair › service › <span style="color:#E9E2D3">FairService.java</span></span><span class="e"></span><span class="legenda"><span><i style="background:#B7D39C"></i>coberta</span><span><i style="background:#E8C979"></i>parte dos ramos</span><span><i style="background:#EE8C84"></i>não rodou</span></span></div>
+      <div class="codigo" style="position:relative"><div class="l "><span class="n">1</span><span><span class="k">package</span> com.mana.fair.service;</span></div><div class="l "><span class="n">2</span><span></span></div><div class="l "><span class="n">3</span><span><span class="k">@Service</span></span></div><div class="l "><span class="n">4</span><span><span class="k">public class</span> <span class="d">FairService</span> {</span></div><div class="l "><span class="n">5</span><span>    <span class="k">private final</span> FairRepository feiras;</span></div><div class="l "><span class="n">6</span><span></span></div><div class="l "><span class="n">7</span><span class="cob s"></span><span>    <span class="k">public</span> List&lt;Fair&gt; <span class="d">abertas</span>() {</span></div><div class="l "><span class="n">8</span><span class="cob s"></span><span>        <span class="k">return</span> feiras.findByStatus(Status.OPEN);</span></div><div class="l "><span class="n">9</span><span>    }</span></div><div class="l "><span class="n">10</span><span></span></div><div class="l "><span class="n">11</span><span class="cob s"></span><span>    <span class="k">public</span> Reserva <span class="d">reservar</span>(<span class="k">long</span> feira, String banca) {</span></div><div class="l "><span class="n">12</span><span class="cob s"></span><span>        Fair f = feiras.findById(feira).orElseThrow();</span></div><div class="l parc"><span class="n">13</span><span class="cob p"></span><span>        <span class="k">if</span> (f.lotada() || f.fechada()) {</span></div><div class="l "><span class="n">14</span><span class="cob s"></span><span>            <span class="k">throw new</span> FeiraLotada(f.id());</span></div><div class="l "><span class="n">15</span><span>        }</span></div><div class="l "><span class="n">16</span><span class="cob s"></span><span>        <span class="k">return</span> reservas.criar(f, banca);</span></div><div class="l "><span class="n">17</span><span>    }</span></div><div class="l "><span class="n">18</span><span></span></div><div class="l nao"><span class="n">19</span><span class="cob x"></span><span>    <span class="k">public void</span> <span class="d">cancelar</span>(<span class="k">long</span> reserva) {</span></div><div class="l nao"><span class="n">20</span><span class="cob x"></span><span>        reservas.apagar(reserva);</span></div><div class="l nao"><span class="n">21</span><span class="cob x"></span><span>        log.info(<span class="s">"reserva {} cancelada"</span>, reserva);</span></div><div class="l "><span class="n">22</span><span>    }</span></div><div class="l "><span class="n">23</span><span>}</span></div>
+        <div class="dica" style="left:470px;top:262px"><span class="aviso">◐</span><span>3 de 4 ramos rodaram neste <b>if</b></span><span class="suave">· 71% da classe</span></div>
+      </div>
+    </div>
+    <div class="janela" style="width:390px">
+      <div class="faixa"><span class="rotulo">COBERTURA</span><span class="e"></span><kbd>␣ %</kbd></div>
+      <div style="padding:16px 16px 12px;display:flex;flex-direction:column;gap:10px;border-bottom:2px solid #0B0B0C">
+        <div style="display:flex;align-items:baseline;gap:10px"><span class="grande">74%</span><span class="suave">das linhas · 412 de 556</span></div>
+        <div class="barra"><i style="width:74%"></i></div>
+        <div class="suave" style="font-size:11px;line-height:1.7">61% dos ramos · <span style="color:#E9E2D3">mvn test</span> com JaCoCo<br>128 testes · há 3 min · sem mudar o pom.xml</div>
+      </div>
+      <div style="padding:8px 0;flex:1">
+        <div class="cl suave" style="font-size:10.5px;letter-spacing:.12em;height:24px">MENOS COBERTAS PRIMEIRO<span class="e"></span>LINHAS</div>
+        <div class="cl"><span>CheckinService</span><span class="pac">fair/service</span><span class="mini"><i style="width:18%;background:#EE8C84"></i></span><span class="pct" style="color:#EE8C84">18%</span></div><div class="cl"><span>ReservaController</span><span class="pac">fair/web</span><span class="mini"><i style="width:52%;background:#E8C979"></i></span><span class="pct" style="color:#E8C979">52%</span></div><div class="cl on"><span>FairService</span><span class="pac">fair/service</span><span class="mini"><i style="width:71%;background:#9CD7BA"></i></span><span class="pct" style="color:#E9E2D3">71%</span></div><div class="cl"><span>PagamentoService</span><span class="pac">pagamento</span><span class="mini"><i style="width:83%;background:#9CD7BA"></i></span><span class="pct" style="color:#E9E2D3">83%</span></div><div class="cl"><span>FairRepositoryImpl</span><span class="pac">fair/repo</span><span class="mini"><i style="width:88%;background:#9CD7BA"></i></span><span class="pct" style="color:#E9E2D3">88%</span></div><div class="cl"><span>BancaMapper</span><span class="pac">fair/web</span><span class="mini"><i style="width:94%;background:#9CD7BA"></i></span><span class="pct" style="color:#E9E2D3">94%</span></div><div class="cl"><span>Feira</span><span class="pac">fair/dominio</span><span class="mini"><i style="width:100%;background:#9CD7BA"></i></span><span class="pct" style="color:#E9E2D3">100%</span></div><div class="cl"><span>Reserva</span><span class="pac">fair/dominio</span><span class="mini"><i style="width:100%;background:#9CD7BA"></i></span><span class="pct" style="color:#E9E2D3">100%</span></div>
+      </div>
+      <div style="display:flex;gap:8px;padding:10px 14px;border-top:2px solid #0B0B0C"><span class="btn">↻ rodar de novo <kbd>r</kbd></span><span class="btn">margem ligada <kbd>m</kbd></span></div>
+      <div class="cl suave" style="border-top:2px solid #0B0B0C;font-size:11px;height:34px"><span class="dest">j k</span> andar <span class="dest">⏎</span> abrir <span class="dest">esc</span> fechar</div>
+    </div>
+  </div>
+  <div class="status"><span class="modo">NORMAL</span><span>master</span><b class="e"></b><span style="border-left:2px solid #0B0B0C" class="cobchip">◐ 74%</span><span>jdtls ✓</span><span style="border:0">UTF-8 · LF · java</span></div>
+</div>
+</body></html>

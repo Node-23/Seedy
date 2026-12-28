@@ -3,7 +3,7 @@
  * Serve para trabalhar no visual com dados parecidos com os dos mockups.
  * Nada aqui roda dentro do app.
  */
-import type { AnaliseArquitetura, ResultadoTeste, ColunaDeTabela, Entrada, Indice, InfoConexao, MetadadosSpring, Ocorrencia, PedidoDeProjeto, PerfilBanco, ProjetoCriado, ResultadoSql, SchemaBanco, Simbolo } from './ponte';
+import type { AnaliseArquitetura, DumpDeThreads, JvmRodando, MemoriaJvm, RelatorioDeCobertura, ResultadoTeste, ColunaDeTabela, Entrada, Indice, InfoConexao, MetadadosSpring, Ocorrencia, PedidoDeProjeto, PerfilBanco, ProjetoCriado, ResultadoSql, SchemaBanco, Simbolo } from './ponte';
 import { expressaoDeBusca, OpcoesTexto, passaNaMascara, trechosEncontrados } from '../busca/texto';
 
 export const RAIZ_EXEMPLO = '/exemplo/feirinha-verde';
@@ -225,6 +225,67 @@ export const exemplo = {
   /** Fase 9: a análise de um projeto Spring Boot + Angular de feiras (carregada só quando pedida). */
   async analiseArquitetura(): Promise<AnaliseArquitetura> {
     return (await import('./exemplo-arquitetura.json')).default as unknown as AnaliseArquitetura;
+  },
+
+  /** O jacoco.xml de um `mvn test` com cobertura (mockup 57). */
+  cobertura(): RelatorioDeCobertura {
+    const arq = (classe: string, pasta: string, cobertas: number, total: number, marcas: RelatorioDeCobertura['arquivos'][0]['marcas'] = []) => ({
+      caminho: absoluto(`${PACOTE}/${pasta}/${classe}.java`), classe, pacote: `br.com.feirinhaverde.${pasta}`,
+      linhas: { cobertas, total }, ramos: { cobertas: Math.round(cobertas / 2), total: Math.round(total / 2) }, marcas,
+    });
+    const arquivos = [
+      arq('FeiraService', 'feira', 8, 10, [[17, 2, 0, 0], [18, 2, 0, 0], [19, 2, 0, 0], [25, 2, 0, 0], [30, 2, 0, 0], [31, 2, 0, 0], [33, 1, 1, 2], [34, 0, 0, 0], [36, 2, 0, 0]]),
+      arq('PagamentoService', 'pagamento', 3, 17), arq('ReservaController', 'reserva', 13, 25), arq('FeiraController', 'feira', 11, 13),
+      arq('Banca', 'banca', 8, 8), arq('Feira', 'feira', 3, 3),
+    ];
+    const soma = (f: 'linhas' | 'ramos') => arquivos.reduce((n, a) => ({ cobertas: n.cobertas + a[f].cobertas, total: n.total + a[f].total }), { cobertas: 0, total: 0 });
+    return { geradoEm: Date.now() - 3 * 60_000, linhas: soma('linhas'), ramos: soma('ramos'), arquivos };
+  },
+
+  /** `jcmd -l` com um WildFly rodando (mockups 58 e 59). */
+  jvms(): JvmRodando[] {
+    return [{ pid: 18244, nome: 'WildFly', linha: 'org.jboss.modules.Main -mp /opt/wildfly/modules org.jboss.as.standalone' }];
+  },
+
+  threadsJvm(): DumpDeThreads {
+    const f = (classe: string, metodo: string, arquivo: string | null = null, linha: number | null = null) => ({ classe, metodo, arquivo, linha });
+    const servidor = Array.from({ length: 23 }, (_, i) => f(`io.undertow.server.Conector${i}`, 'handle', 'Conector.java', 100 + i));
+    const spring = Array.from({ length: 6 }, (_, i) => f(`org.springframework.aop.framework.Proxy${i}`, 'invoke', 'Proxy.java', 40 + i));
+    const t = (nome: string, estado: string, frames: ReturnType<typeof f>[], espera: DumpDeThreads['threads'][0]['espera'] = null, segura: DumpDeThreads['threads'][0]['segura'] = []) => ({ nome, estado, daemon: true, frames, espera, segura });
+    const ocioso = [f('jdk.internal.misc.Unsafe', 'park'), f('java.util.concurrent.locks.LockSupport', 'park', 'LockSupport.java', 371), f('org.xnio.XnioWorker$TaskPool', 'take', 'XnioWorker.java', 1100)];
+    return {
+      texto: '18244:\nFull thread dump OpenJDK 64-Bit Server VM (21.0.5+11-LTS mixed mode, sharing):\n…',
+      deadlocks: [['http-exec-3', 'http-exec-7']],
+      threads: [
+        t('http-exec-3', 'BLOCKED', [f('br.com.feirinhaverde.feira.FeiraService', 'reservarBanca', 'FeiraService.java', 33), f('br.com.feirinhaverde.feira.FeiraService$$SpringCGLIB$$0', 'reservarBanca'), ...spring, f('br.com.feirinhaverde.reserva.ReservaController', 'criar', 'ReservaController.java', 12), ...servidor, f('java.lang.Thread', 'run', 'Thread.java', 1583)],
+          { tipo: 'lock', endereco: '0x7a1', classe: 'br.com.feirinhaverde.banca.Banca' }, [{ tipo: 'lock', endereco: '0x7b2', classe: 'br.com.feirinhaverde.feira.Feira' }]),
+        t('http-exec-7', 'BLOCKED', [f('br.com.feirinhaverde.pagamento.PagamentoService', 'estornar', 'PagamentoService.java', 9), ...servidor, f('java.lang.Thread', 'run', 'Thread.java', 1583)],
+          { tipo: 'lock', endereco: '0x7b2', classe: 'br.com.feirinhaverde.feira.Feira' }, [{ tipo: 'lock', endereco: '0x7a1', classe: 'br.com.feirinhaverde.banca.Banca' }]),
+        t('http-exec-1', 'RUNNABLE', [f('br.com.feirinhaverde.feira.FeiraService', 'listarAbertas', 'FeiraService.java', 25), ...servidor]),
+        t('http-exec-5', 'RUNNABLE', [f('br.com.feirinhaverde.feira.FeiraController', 'listar', 'FeiraController.java', 14), ...servidor]),
+        t('http-exec-2', 'WAITING', ocioso, { tipo: 'park', endereco: '0x8c0', classe: 'java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject' }),
+        t('http-exec-4', 'WAITING', ocioso, { tipo: 'park', endereco: '0x8c0', classe: 'java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject' }),
+        t('pagamento-1', 'RUNNABLE', [f('sun.nio.ch.SocketDispatcher', 'read0'), f('br.com.feirinhaverde.pagamento.PagamentoService', 'enviar', 'PagamentoService.java', 12)]),
+        ...Array.from({ length: 34 }, (_, i) => t(`default task-${i + 1}`, 'WAITING', ocioso)),
+        t('Reference Handler', 'RUNNABLE', [f('java.lang.ref.Reference', 'waitForReferencePendingList')]),
+        t('VM Thread', '', []),
+      ],
+    };
+  },
+
+  memoriaJvm(): MemoriaJvm {
+    const mb = (n: number) => Math.round(n * 1024 * 1024);
+    return {
+      usado: mb(812), reservado: mb(1100), maximo: mb(2048), metaspace: mb(142),
+      classes: [
+        { nome: 'byte[]', instancias: 84016, bytes: mb(96.4) },
+        { nome: 'java.lang.String', instancias: 1208114, bytes: mb(38.7) },
+        { nome: 'java.util.HashMap$Node', instancias: 903442, bytes: mb(28.9) },
+        { nome: 'br.com.feirinhaverde.banca.Banca', instancias: 412380, bytes: mb(19.8) },
+        { nome: 'br.com.feirinhaverde.reserva.CacheDeReservas$Entrada', instancias: 412380, bytes: mb(13.2) },
+        { nome: 'br.com.feirinhaverde.feira.Feira', instancias: 37, bytes: 2048 },
+      ],
+    };
   },
 
   /** O que o último `mvn test` deixaria nos relatórios (para o modo navegador). */

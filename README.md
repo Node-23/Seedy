@@ -60,7 +60,12 @@ Struts and Angular.
 ### Tests
 
 Run everything, only what failed, or the class under the cursor; debug a single test and see which
-rules each one covers.
+rules each one covers. Run with coverage (JaCoCo, without touching `pom.xml` or `build.gradle`) to see
+covered, partial and untested lines in the editor margin and the least covered classes first.
+
+A JVM screen shows the threads of the running server or app (deadlocks, who holds which lock, the
+stack with your code highlighted) and its memory (heap and the classes that keep growing between two
+snapshots), through the JDK's `jcmd`.
 
 ![Tests screen with a detailed failure](docs/prints/testes.png)
 

@@ -39,6 +39,8 @@ import { TodoService } from '../todo/todo.service';
 import { ConfigService } from '../config/config.service';
 import { AutomaticoService } from '../ia/automatico.service';
 import { TestesService } from '../testes/testes.service';
+import { CoberturaService } from '../cobertura/cobertura.service';
+import { JvmService } from '../jvm/jvm.service';
 import { EndpointsService } from '../endpoints/endpoints.service';
 import { AtualizacaoService } from '../atualizacao/atualizacao.service';
 import { VimAjudaService } from '../vim/vim-ajuda.component';
@@ -67,6 +69,7 @@ export const ACORDES_PADRAO: Record<string, string> = {
   banco: 'alt+shift+d',
   scripts: 'alt+shift+j',
   testes: 'alt+shift+t',
+  jvm: 'alt+shift+i',
   endpoints: 'alt+shift+e',
   vim: 'alt+shift+v',
   atualizar: 'alt+shift+u',
@@ -172,6 +175,8 @@ export class AtalhosService {
   private readonly configuracoes = inject(ConfiguracoesService);
   private readonly bookmarks = inject(BookmarksService);
   private readonly testes = inject(TestesService);
+  private readonly cobertura = inject(CoberturaService);
+  private readonly jvm = inject(JvmService);
   private readonly endpoints = inject(EndpointsService);
   private readonly atualizacao = inject(AtualizacaoService);
   private readonly vimAjuda = inject(VimAjudaService);
@@ -264,6 +269,8 @@ export class AtalhosService {
     { id: 'arquivo-na-arvore', tecla: 'O', rotulo: 'mostrar na árvore o arquivo aberto', disponivel: true, executar: () => this.arquivos.mostrarArquivoAberto() },
     { id: 'markdown', tecla: 'W', rotulo: 'Markdown: ao vivo ou fonte', disponivel: true, executar: () => this.editor.alternarMarkdown() },
     { id: 'recentes', tecla: 'u', rotulo: 'arquivos recentes', disponivel: true, executar: () => this.recentes.abrir() },
+    { id: 'cobertura', tecla: '%', rotulo: 'cobertura dos testes (JaCoCo): painel e margem', disponivel: true, executar: () => this.cobertura.alternar() },
+    { id: 'jvm', tecla: '#', rotulo: 'JVM rodando: threads, deadlock e memória', disponivel: true, executar: () => void this.jvm.alternar() },
     { id: 'problemas', tecla: 'X', rotulo: 'problemas do projeto (erros e avisos)', disponivel: true, executar: () => this.layout.alternar('problemas') },
     { id: 'proximo-problema', tecla: 'K', rotulo: 'ir para o próximo erro', disponivel: true, executar: () => void this.problemas.proximo(1) },
     { id: 'rodar-no-cursor', tecla: 'Z', rotulo: 'rodar o teste ou a main do cursor', disponivel: true, executar: () => void this.margem.noCursor(false) },

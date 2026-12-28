@@ -102,6 +102,11 @@ Um adaptador comum, com uma implementação para cada servidor:
 - ✅ Hot swap de JSP, estáticos e classes ao salvar (e de edições feitas fora do Seedy)
 - ✅ Debug via java-debug (DAP): breakpoints, step, variáveis, avaliar expressão, hot code replace
 - ✅ Console de log com filtro por nível, stack trace clicável e a exceção marcada no editor
+- ✅ JVM rodando (Alt+Shift+I): threads pelo `jcmd` (deadlock, quem segura qual lock, pilha com o
+  código do projeto em destaque) e memória (heap depois do GC, classes que cresceram entre duas
+  fotos, rodar o GC, salvar `.hprof`), sem agente nem flag na JVM
+- ✅ Cobertura de testes com JaCoCo sem mexer no pom.xml/build.gradle: margem verde/amarela/vermelha
+  no editor e painel com as classes menos cobertas primeiro (␣ %)
 - Testado com WildFly 42 e Tomcat 11 no Windows; falta testar no Linux e com JBoss EAP
 - Depois: comando de build próprio (Ant/Maven) como alternativa ao deploy montado pelo Seedy
 

@@ -10,6 +10,7 @@ mod atualizacao;
 mod arquitetura;
 mod banco;
 mod busca;
+mod cobertura;
 mod carregamento;
 mod completar;
 mod containers;
@@ -18,6 +19,7 @@ mod git;
 mod historico;
 mod ia;
 mod java;
+mod jvm;
 mod mcp;
 mod novo_projeto;
 mod observador;
@@ -178,6 +180,13 @@ pub fn run() {
             java::java_jdk_do_projeto,
             java::jdtls_instalar,
             java::java_lombok,
+            cobertura::cobertura_ler,
+            jvm::jvm_listar,
+            jvm::jvm_info,
+            jvm::jvm_threads,
+            jvm::jvm_memoria,
+            jvm::jvm_gc,
+            jvm::jvm_heap_dump,
             java::lsp_iniciar,
             java::lsp_enviar,
             java::lsp_parar,

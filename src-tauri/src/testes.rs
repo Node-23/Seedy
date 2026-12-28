@@ -86,7 +86,7 @@ fn relatorios_em(pasta: &Path, integracao: bool, saida: &mut Vec<ResultadoTeste>
 }
 
 /// Tudo o que os relatórios de Maven e Gradle têm hoje, a partir da raiz (e dos módulos filhos).
-fn lista_de_modulos(raiz: &Path) -> Vec<PathBuf> {
+pub(crate) fn lista_de_modulos(raiz: &Path) -> Vec<PathBuf> {
     let mut v = vec![raiz.to_path_buf()];
     if let Ok(es) = fs::read_dir(raiz) {
         for e in es.flatten() {
@@ -117,9 +117,33 @@ pub async fn testes_relatorios(raiz: String) -> Result<Vec<ResultadoTeste>, Stri
 
 /// Como rodar: o comando para o tipo escolhido (Maven ou Gradle, com o wrapper quando existe).
 #[tauri::command]
-pub async fn testes_comando(raiz: String, tipo: String, filtro: Option<String>) -> Result<Vec<String>, String> {
+pub async fn testes_comando(raiz: String, tipo: String, filtro: Option<String>, cobertura: Option<bool>) -> Result<Vec<String>, String> {
     // Pode baixar o Maven na primeira vez: fora da thread principal.
-    tauri::async_runtime::spawn_blocking(move || montar_comando(raiz, tipo, filtro)).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || {
+        let c = montar_comando(raiz, tipo, filtro)?;
+        if cobertura == Some(true) { com_cobertura(c) } else { Ok(c) }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// O mesmo comando com o agente do JaCoCo, sem mexer no pom.xml nem no build.gradle. Teste que
+/// falha não pode impedir o relatório.
+fn com_cobertura(mut c: Vec<String>) -> Result<Vec<String>, String> {
+    let programa = Path::new(&c[0]).file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let plugin = format!("org.jacoco:jacoco-maven-plugin:{}", crate::cobertura::JACOCO_VERSAO);
+    if programa.starts_with("mvn") {
+        c.insert(1, format!("{plugin}:prepare-agent"));
+        let fim = c.iter().position(|a| a == "-B").unwrap_or(c.len());
+        c.insert(fim, format!("{plugin}:report"));
+        c.push("-Dmaven.test.failure.ignore=true".into());
+    } else if programa.starts_with("gradle") {
+        let script = crate::cobertura::script_gradle()?;
+        c.extend(["jacocoTestReport".into(), "--continue".into(), "--init-script".into(), script.to_string_lossy().into_owned()]);
+    } else {
+        return Err("cobertura só com Maven ou Gradle".into());
+    }
+    Ok(c)
 }
 
 const MAVEN_VERSAO: &str = "3.9.9";
@@ -238,6 +262,23 @@ mod testes {
         assert!(r[1].detalhe.as_deref().unwrap().contains("ReservaServiceTest.java:41"));
         assert!((r[1].segundos - 0.048).abs() < 1e-9);
         assert_eq!((r[2].metodo.as_str(), r[2].estado), ("estorna", "ignorado"));
+    }
+}
+
+#[cfg(test)]
+mod testes_cobertura {
+    use super::com_cobertura;
+
+    #[test]
+    fn maven_ganha_o_agente_e_o_relatorio_em_volta_dos_testes() {
+        let c = com_cobertura(vec!["mvn".into(), "test".into(), "-Dtest=A".into(), "-B".into()]).unwrap();
+        let v = crate::cobertura::JACOCO_VERSAO;
+        assert_eq!(c, vec!["mvn".to_string(), format!("org.jacoco:jacoco-maven-plugin:{v}:prepare-agent"), "test".into(), "-Dtest=A".into(), format!("org.jacoco:jacoco-maven-plugin:{v}:report"), "-B".into(), "-Dmaven.test.failure.ignore=true".into()]);
+    }
+
+    #[test]
+    fn so_maven_e_gradle() {
+        assert!(com_cobertura(vec!["npm".into(), "test".into()]).is_err());
     }
 }
 

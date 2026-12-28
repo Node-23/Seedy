@@ -437,6 +437,75 @@ export interface ResultadoTeste {
   integracao: boolean;
 }
 
+/** Linhas ou ramos: quantos rodaram de quantos. */
+export interface Contagem {
+  cobertas: number;
+  total: number;
+}
+
+/** `[linha, estado, ramos que rodaram, ramos]`; estado 0 = não rodou, 1 = faltou ramo, 2 = coberta. */
+export type MarcaDeCobertura = [number, 0 | 1 | 2, number, number];
+
+export interface ArquivoCoberto {
+  caminho: string;
+  classe: string;
+  pacote: string;
+  linhas: Contagem;
+  ramos: Contagem;
+  marcas: MarcaDeCobertura[];
+}
+
+/** Cobertura de testes lida dos relatórios do JaCoCo. */
+export interface RelatorioDeCobertura {
+  geradoEm: number;
+  linhas: Contagem;
+  ramos: Contagem;
+  arquivos: ArquivoCoberto[];
+}
+
+/** Uma JVM rodando (do `jcmd -l`). */
+export interface JvmRodando {
+  pid: number;
+  nome: string;
+  linha: string;
+}
+
+export interface FrameJvm {
+  classe: string;
+  metodo: string;
+  arquivo: string | null;
+  linha: number | null;
+}
+
+export interface LockJvm {
+  tipo: 'lock' | 'park' | 'wait';
+  endereco: string;
+  classe: string;
+}
+
+export interface ThreadJvm {
+  nome: string;
+  estado: string;
+  daemon: boolean;
+  frames: FrameJvm[];
+  espera: LockJvm | null;
+  segura: LockJvm[];
+}
+
+export interface DumpDeThreads {
+  threads: ThreadJvm[];
+  deadlocks: string[][];
+  texto: string;
+}
+
+export interface MemoriaJvm {
+  usado: number;
+  reservado: number;
+  maximo: number;
+  metaspace: number;
+  classes: { nome: string; instancias: number; bytes: number }[];
+}
+
 /** Uma release do Seedy mais nova que esta versão. */
 export interface AtualizacaoInfo {
   versao: string;
@@ -899,9 +968,25 @@ export const ponte = {
 
   /** Testes: o comando (Maven/Gradle) e o que os relatórios do último run mostram. */
   testes: {
-    comando: async (raiz: string, tipo: string, filtro: string | null): Promise<string[]> =>
-      noApp() ? invoke<string[]>('testes_comando', { raiz, tipo, filtro }) : ['mvn', 'test', '-B'],
+    comando: async (raiz: string, tipo: string, filtro: string | null, cobertura = false): Promise<string[]> =>
+      noApp() ? invoke<string[]>('testes_comando', { raiz, tipo, filtro, cobertura }) : ['mvn', 'test', '-B'],
     relatorios: async (raiz: string): Promise<ResultadoTeste[]> => (noApp() ? invoke<ResultadoTeste[]>('testes_relatorios', { raiz }) : exemplo.relatoriosDeTestes()),
+  },
+
+  /** Cobertura de testes (relatórios do JaCoCo). */
+  cobertura: {
+    ler: async (raiz: string): Promise<RelatorioDeCobertura | null> => (noApp() ? invoke<RelatorioDeCobertura | null>('cobertura_ler', { raiz }) : exemplo.cobertura()),
+  },
+
+  /** JVMs rodando: threads e memória pelo jcmd. */
+  jvm: {
+    listar: async (): Promise<JvmRodando[]> => (noApp() ? invoke<JvmRodando[]>('jvm_listar') : exemplo.jvms()),
+    info: async (pid: number): Promise<{ java: number | null; segundos: number | null }> =>
+      noApp() ? invoke<{ java: number | null; segundos: number | null }>('jvm_info', { pid }) : { java: 21, segundos: 47 * 60 },
+    threads: async (pid: number): Promise<DumpDeThreads> => (noApp() ? invoke<DumpDeThreads>('jvm_threads', { pid }) : exemplo.threadsJvm()),
+    memoria: async (pid: number): Promise<MemoriaJvm> => (noApp() ? invoke<MemoriaJvm>('jvm_memoria', { pid }) : exemplo.memoriaJvm()),
+    gc: async (pid: number): Promise<void> => (noApp() ? invoke<void>('jvm_gc', { pid }) : undefined),
+    heapDump: async (pid: number, nome: string): Promise<string> => (noApp() ? invoke<string>('jvm_heap_dump', { pid, nome }) : `~/Downloads/${nome}`),
   },
 
   /** Comandos do projeto (scripts do package.json, npm install) com a saída em lotes de linhas. */

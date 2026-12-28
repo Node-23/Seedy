@@ -7,6 +7,7 @@ import { ScriptsService } from '../web/scripts.service';
 import { DockerService } from '../containers/docker.service';
 import { TodoService } from './todo.service';
 import { TestesService } from '../testes/testes.service';
+import { JvmService } from '../jvm/jvm.service';
 import { EndpointsService } from '../endpoints/endpoints.service';
 import { BookmarksService } from '../editor/bookmarks.service';
 import { ConfigService } from '../config/config.service';
@@ -67,6 +68,10 @@ import { ConfiguracoesService } from '../config/configuracoes.service';
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6.2L4.6 18.5A2 2 0 0 0 6.3 21.5h11.4a2 2 0 0 0 1.7-3L14 9.2V3" /><path d="M7.5 15h9" /></svg>
         @if (testes.totais().falhou; as n) { <span class="icone-contador erro">{{ n }}</span> }
       </button>
+      <button class="icone-lateral" data-id="jvm" [style.order]="o('jvm')" (pointerdown)="arrastar($event, 'jvm')" [class.ativo]="layout.tela() === 'jvm'" title="JVM: threads e memória (Alt+Shift+I)" (click)="jvm.alternar()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6" /></svg>
+        @if (jvm.dump()?.deadlocks?.length) { <span class="icone-contador erro">!</span> }
+      </button>
       <button class="icone-lateral" data-id="endpoints" [style.order]="o('endpoints')" (pointerdown)="arrastar($event, 'endpoints')" [class.ativo]="layout.tela() === 'endpoints'" title="Requisições HTTP (Alt+Shift+E)" (click)="endpoints.alternar()">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9z" /></svg>
       </button>
@@ -94,6 +99,7 @@ export class BarraIconesComponent {
   protected readonly configuracoes = inject(ConfiguracoesService);
   protected readonly bookmarks = inject(BookmarksService);
   protected readonly testes = inject(TestesService);
+  protected readonly jvm = inject(JvmService);
   protected readonly endpoints = inject(EndpointsService);
   private readonly editor = inject(EditorService);
   private readonly config = inject(ConfigService);
@@ -180,7 +186,7 @@ export class BarraIconesComponent {
 }
 
 /** Ordem de fábrica (o debug logo abaixo dos arquivos). */
-export const ORDEM_PADRAO = ['arquivos', 'debug', 'buscar', 'git', 'todo', 'bookmarks', 'divisa', 'terminal', 'servidor', 'scripts', 'banco', 'containers', 'entender', 'testes', 'endpoints'];
+export const ORDEM_PADRAO = ['arquivos', 'debug', 'buscar', 'git', 'todo', 'bookmarks', 'divisa', 'terminal', 'servidor', 'scripts', 'banco', 'containers', 'entender', 'testes', 'jvm', 'endpoints'];
 
 /** A ordem do seedy.json; botões que ela não cita (de versões novas) entram nas suas posições de fábrica. */
 function ordemCompleta(salva: string[] | undefined): string[] {

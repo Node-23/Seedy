@@ -54,7 +54,9 @@ export class TestesService {
   readonly comandoAtual = signal('');
   /** Montando o comando: na primeira vez, sem Maven instalado, o Seedy baixa o Maven (alguns segundos). */
   readonly preparando = signal(false);
-  readonly ultimaExecucao = signal<{ em: Date; segundos: number; codigo: number | null } | null>(null);
+  readonly ultimaExecucao = signal<{ em: Date; segundos: number; codigo: number | null; cobertura: boolean } | null>(null);
+  /** O run atual liga o JaCoCo (cobertura de código). */
+  readonly comCobertura = signal(false);
 
   readonly filtroTipo = signal<FiltroDeTipo>('todos');
   readonly filtroEstado = signal<FiltroDeEstado>('todos');
@@ -196,28 +198,32 @@ export class TestesService {
     this.resultados.set(new Map(lista.map((r) => [chaveDoResultado(r.classe, r.metodo), r])));
   }
 
-  /** `tipo`: o que rodar; `filtro`: classe ou classe#método (Maven/Gradle). Os do front rodam pelos scripts. */
-  async rodar(tipo: FiltroDeTipo, filtro: string | null = null, doFront = false, limpo = false, depurar: string | null = null): Promise<void> {
+  /**
+   * `tipo`: o que rodar; `filtro`: classe ou classe#método (Maven/Gradle). Os do front rodam pelos scripts.
+   * `cobertura`: com o agente do JaCoCo, que deixa o jacoco.xml para a margem e o painel de cobertura.
+   */
+  async rodar(tipo: FiltroDeTipo, filtro: string | null = null, doFront = false, limpo = false, depurar: string | null = null, cobertura = false): Promise<void> {
     const raiz = this.projeto.raiz();
     if (!raiz || this.rodando()) return;
     if (doFront || tipo === 'e2e') return this.rodarFront(tipo);
     this.rodando.set(tipo);
+    this.comCobertura.set(cobertura);
     this.saida.update((l) => (limpo ? [...l, '', '── de novo, com clean ──'] : []));
     const inicio = Date.now();
     const terminar = async (codigo: number | null) => {
       await this.lerRelatorios();
-      this.ultimaExecucao.set({ em: new Date(), segundos: (Date.now() - inicio) / 1000, codigo });
+      this.ultimaExecucao.set({ em: new Date(), segundos: (Date.now() - inicio) / 1000, codigo, cobertura });
       this.rodando.set(null);
       // O editor (jdtls) compila em target/ sem o Lombok e outros processadores: o Maven acha as classes em dia
       // e roda as quebradas ("Unresolved compilation problem"). Uma vez só, refaz com clean.
       const quebradas = !limpo && [...this.resultados().values()].some((r) => r.mensagem?.includes('Unresolved compilation problem'));
       if (quebradas) {
         this.saida.update((l) => [...l, '', 'as classes que o editor compilou em target/ estavam quebradas: refazendo com clean…']);
-        void this.rodar(tipo, filtro, doFront, true);
+        void this.rodar(tipo, filtro, doFront, true, null, cobertura);
       }
     };
     if (!noApp()) {
-      this.comandoAtual.set('mvn test -B');
+      this.comandoAtual.set(cobertura ? 'mvn jacoco:prepare-agent test jacoco:report -B' : 'mvn test -B');
       this.saida.set(['[INFO] Running br.com.feirinha.reserva.ReservaServiceTest', '[ERROR] naoReservaEmFeiraLotada  <<< FAILURE!', '[INFO] Tests run: 4, Failures: 2, Errors: 0, Skipped: 0']);
       await new Promise((r) => setTimeout(r, 600));
       await terminar(1);
@@ -234,7 +240,7 @@ export class TestesService {
       const env = { ...jdk.ambiente, ...dotenv };
       if (jdk.aviso) this.saida.update((l) => [...l, jdk.aviso!]);
       this.preparando.set(true);
-      const base = await ponte.testes.comando(raiz, tipo, filtro).finally(() => this.preparando.set(false));
+      const base = await ponte.testes.comando(raiz, tipo, filtro, cobertura).finally(() => this.preparando.set(false));
       // `clean` logo depois do mvn/gradle: apaga o target/ antes de compilar.
       const ehMaven = /(^|[\\/])mvnw?(\.cmd|\.bat)?$/i.test(base[0] ?? '');
       const ehGradle = /(^|[\\/])gradlew?(\.cmd|\.bat)?$/i.test(base[0] ?? '');

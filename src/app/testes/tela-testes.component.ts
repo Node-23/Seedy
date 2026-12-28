@@ -3,6 +3,7 @@ import { AnexosService } from '../ia/anexos.service';
 import { Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import { NOMES_DO_TIPO, SIGLA_DO_TIPO, TestesService, FiltroDeTipo } from './testes.service';
 import { EntenderService } from '../entender/entender.service';
+import { CoberturaService } from '../cobertura/cobertura.service';
 import { TesteInfo, TipoDeTeste } from '../nucleo/ponte';
 
 const TIPOS: FiltroDeTipo[] = ['todos', 'unitario', 'integracao', 'api', 'e2e'];
@@ -20,6 +21,7 @@ const TIPOS: FiltroDeTipo[] = ['todos', 'unitario', 'integracao', 'api', 'e2e'];
         <button class="botao destaque" [disabled]="!!t.rodando()" (click)="t.rodar(filtroAtivo())">▶ rodar tudo <kbd>r</kbd></button>
         <button class="botao" [disabled]="!!t.rodando()" (click)="t.rodarFalhas()">▶ só as que falharam <kbd>f</kbd></button>
         <button class="botao" [disabled]="!!t.rodando()" (click)="rodarClasseDoCursor()">▶ a classe do cursor <kbd>c</kbd></button>
+        <button class="botao" [disabled]="!!t.rodando()" (click)="cobertura.rodar()" title="roda os testes de unidade com o JaCoCo, sem mexer no pom.xml">◐ rodar com cobertura <kbd>v</kbd></button>
         <button class="botao" [disabled]="!t.rodando()" (click)="t.parar()">◼ parar</button>
         <button class="botao" [disabled]="!t.totais().falhou" (click)="anexos.anexarFalhasDosTestes()" title="manda todos os testes que falharam para o chat da IA">✦ falhas para a IA <kbd>i</kbd></button>
         <span class="espaco"></span>
@@ -135,6 +137,7 @@ const TIPOS: FiltroDeTipo[] = ['todos', 'unitario', 'integracao', 'api', 'e2e'];
 export class TelaTestesComponent {
   private readonly menus = inject(MenuService);
   protected readonly t = inject(TestesService);
+  protected readonly cobertura = inject(CoberturaService);
   protected readonly anexos = inject(AnexosService);
 
   protected menuIa(e: MouseEvent, teste: TesteInfo, i: number): void {
@@ -278,6 +281,7 @@ export class TelaTestesComponent {
       case 'r': void this.t.rodar(this.t.filtroTipo()); break;
       case 'f': void this.t.rodarFalhas(); break;
       case 'c': this.rodarClasseDoCursor(); break;
+      case 'v': void this.cobertura.rodar(); break;
       case 'x': this.t.filtroEstado.set(this.t.filtroEstado() === 'falhas' ? 'todos' : 'falhas'); this.sel.set(0); break;
       case 't': this.t.filtroTipo.set(TIPOS[(TIPOS.indexOf(this.t.filtroTipo()) + 1) % TIPOS.length]); this.sel.set(0); break;
       case 'o': this.t.abrirNoCodigo(); break;

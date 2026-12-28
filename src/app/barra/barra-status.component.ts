@@ -1,4 +1,6 @@
 import { MenuService } from '../menu/menu.service';
+import { JvmService } from '../jvm/jvm.service';
+import { CoberturaService, porcento } from '../cobertura/cobertura.service';
 import { AnexosService } from '../ia/anexos.service';
 import { EndpointsService } from '../endpoints/endpoints.service';
 import { RequisicoesService } from '../endpoints/requisicoes.service';
@@ -105,6 +107,14 @@ const NOMES_MODO: Record<string, string> = {
         <span class="espaco"></span>
         @if (docker.versao()) { <span class="segmento com-divisa-esq git-mais">● {{ docker.rodando().length }} rodando</span> }
         @if (docker.composeDoProjeto(); as c) { <span class="segmento com-divisa-esq suave">compose {{ c }}</span> }
+      } @else if (layout.tela() === 'jvm') {
+        <span class="segmento dicas-merge">
+          <span><span class="tecla">t</span> threads</span> <span><span class="tecla">m</span> memória</span>
+          <span><span class="tecla">r</span> atualizar</span> <span><span class="tecla">esc</span> editor</span>
+        </span>
+        <span class="espaco"></span>
+        @if (jvm.atual(); as j) { <span class="segmento com-divisa-esq">{{ j.nome }}@if (tempoDaJvm(); as tempo) { · rodando há {{ tempo }}}</span> }
+        <span class="segmento com-divisa-esq">Alt+Shift+I</span>
       } @else if (layout.tela() === 'debug') {
         <span class="segmento dicas-merge">
           <span><span class="tecla">F9</span> continuar</span> <span><span class="tecla">F8</span> passar</span>
@@ -135,6 +145,9 @@ const NOMES_MODO: Record<string, string> = {
       }
       <span class="espaco"></span>
       <sd-carregando />
+      @if (cobertura.relatorio(); as r) {
+        <button class="segmento com-divisa-esq cobertura-status" title="cobertura dos testes (␣ %)" (click)="cobertura.alternar()">◐ {{ pctCobertura(r.linhas) }}%</button>
+      }
       @if (problemas.erros() || problemas.avisos()) {
         <button class="segmento com-divisa-esq problemas-status" title="problemas do projeto (Alt+3 · F8 próximo)" (click)="layout.alternar('problemas')">
           <span class="erro-texto">✕ {{ problemas.erros() }}</span><span class="aviso-texto">▲ {{ problemas.avisos() }}</span>
@@ -272,11 +285,22 @@ export class BarraStatusComponent {
   }
   protected readonly vimAjuda = inject(VimAjudaService);
   protected readonly naTelaGit = computed(() => this.layout.tela() === 'git');
+  protected readonly jvm = inject(JvmService);
+  protected readonly cobertura = inject(CoberturaService);
+  protected readonly pctCobertura = porcento;
+  /** "47 min" desde que a JVM subiu (o uptime lido + o tempo desde a leitura). */
+  protected tempoDaJvm(): string | null {
+    const i = this.jvm.info();
+    if (i?.segundos == null) return null;
+    const min = Math.floor((i.segundos + (Date.now() - i.lidoEm) / 1000) / 60);
+    return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
+  }
+
   protected readonly modoDaTela = computed(() =>
-    this.todo.aberto() ? 'todo' : this.layout.tela().startsWith('historico') ? 'git' : this.layout.tela() === 'git' ? 'git' : this.layout.tela() === 'merge' ? 'merge' : this.layout.tela() === 'debug' ? 'debug' : this.layout.tela() === 'containers' ? 'docker' : this.layout.tela() === 'entender' ? 'entender' : this.layout.tela() === 'config' ? 'entender' : this.layout.tela() === 'testes' ? 'testes' : this.layout.tela() === 'endpoints' ? 'testes' : this.buscando() ? 'busca' : this.editor.modo(),
+    this.todo.aberto() ? 'todo' : this.layout.tela().startsWith('historico') ? 'git' : this.layout.tela() === 'git' ? 'git' : this.layout.tela() === 'merge' ? 'merge' : this.layout.tela() === 'debug' ? 'debug' : this.layout.tela() === 'containers' ? 'docker' : this.layout.tela() === 'entender' ? 'entender' : this.layout.tela() === 'config' ? 'entender' : this.layout.tela() === 'testes' ? 'testes' : this.layout.tela() === 'endpoints' ? 'testes' : this.layout.tela() === 'jvm' ? 'jvm' : this.buscando() ? 'busca' : this.editor.modo(),
   );
   protected readonly rotuloDoModo = computed(() =>
-    this.todo.aberto() ? 'TODO' : this.layout.tela().startsWith('historico') ? 'HISTÓRICO' : this.layout.tela() === 'git' ? 'GIT' : this.layout.tela() === 'merge' ? 'MERGE' : this.layout.tela() === 'debug' ? 'DEBUG' : this.layout.tela() === 'containers' ? 'DOCKER' : this.layout.tela() === 'entender' ? this.entender.aba().toUpperCase() : this.layout.tela() === 'config' ? 'CONFIG' : this.layout.tela() === 'testes' ? 'TESTES' : this.layout.tela() === 'endpoints' ? 'REQUISIÇÕES' : this.buscando() ? 'BUSCA' : this.nomeModo(),
+    this.todo.aberto() ? 'TODO' : this.layout.tela().startsWith('historico') ? 'HISTÓRICO' : this.layout.tela() === 'git' ? 'GIT' : this.layout.tela() === 'merge' ? 'MERGE' : this.layout.tela() === 'debug' ? 'DEBUG' : this.layout.tela() === 'containers' ? 'DOCKER' : this.layout.tela() === 'entender' ? this.entender.aba().toUpperCase() : this.layout.tela() === 'config' ? 'CONFIG' : this.layout.tela() === 'testes' ? 'TESTES' : this.layout.tela() === 'jvm' ? 'JVM' : this.layout.tela() === 'endpoints' ? 'REQUISIÇÕES' : this.buscando() ? 'BUSCA' : this.nomeModo(),
   );
   protected readonly buscando = computed(() => this.busca.aberta() || this.buscaProjeto.aberta());
 

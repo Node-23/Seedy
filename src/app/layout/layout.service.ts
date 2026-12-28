@@ -9,9 +9,9 @@ import { ConfigService } from '../config/config.service';
  * o divisor muda o tamanho. A disposição atual e as salvas com nome ficam no seedy.json
  * (`layout`), então valem em qualquer projeto e dá para editar à mão.
  */
-export type IdPainel = 'arquivos' | 'conexoes' | 'terminal' | 'servidor' | 'scripts' | 'containers' | 'problemas' | 'ia';
+export type IdPainel = 'arquivos' | 'conexoes' | 'terminal' | 'servidor' | 'scripts' | 'containers' | 'problemas' | 'cobertura' | 'ia';
 /** Tela que ocupa a área principal: o editor (com os painéis) ou uma tela cheia. */
-export type Tela = 'editor' | 'git' | 'merge' | 'debug' | 'containers' | 'entender' | 'config' | 'testes' | 'endpoints' | 'historico' | 'historico-git';
+export type Tela = 'editor' | 'git' | 'merge' | 'debug' | 'containers' | 'entender' | 'config' | 'testes' | 'endpoints' | 'historico' | 'historico-git' | 'jvm';
 export type Regiao = 'esquerda' | 'inferior' | 'direita';
 
 export interface Painel {
@@ -29,6 +29,7 @@ export const PAINEIS: Painel[] = [
   { id: 'scripts', titulo: 'Scripts', regiao: 'inferior', atalho: 'Alt+Shift+J' },
   { id: 'containers', titulo: 'Containers', regiao: 'inferior', atalho: 'Alt+8' },
   { id: 'problemas', titulo: 'Problemas', regiao: 'inferior', atalho: 'Alt+3' },
+  { id: 'cobertura', titulo: 'Cobertura', regiao: 'direita', atalho: '␣ %' },
   { id: 'ia', titulo: 'IA', regiao: 'direita', atalho: 'Alt+A' },
 ];
 
@@ -47,13 +48,13 @@ interface LayoutNoArquivo {
   disposicoes?: Record<string, Partial<Disposicao>>;
 }
 
-const LARGURA_PADRAO: Partial<Record<IdPainel, number>> = { arquivos: 280, conexoes: 300, ia: 480 };
+const LARGURA_PADRAO: Partial<Record<IdPainel, number>> = { arquivos: 280, conexoes: 300, cobertura: 390, ia: 480 };
 const ALTURA_PADRAO = 280;
 const CHAVE = 'seedy.layout';
 export const NOME_PADRAO = 'padrão';
 
 export const PADRAO: Disposicao = {
-  visiveis: { arquivos: true, conexoes: false, terminal: false, servidor: false, scripts: false, containers: false, problemas: false, ia: false },
+  visiveis: { arquivos: true, conexoes: false, terminal: false, servidor: false, scripts: false, containers: false, problemas: false, cobertura: false, ia: false },
   regioes: Object.fromEntries(PAINEIS.map((p) => [p.id, p.regiao])) as Record<IdPainel, Regiao>,
   tamanhos: {},
 };
