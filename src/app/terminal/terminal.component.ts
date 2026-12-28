@@ -615,6 +615,14 @@ export class TerminalComponent {
     }
     try {
       const shell = this.config.atual().terminal.shell ? [this.config.atual().terminal.shell!, ...this.config.atual().terminal.argumentos] : null;
+      // O comando ao abrir só vai quando o shell já mostrou o prompt e ficou quieto: escrito logo que o PTY
+      // abre, o PowerShell (e outros) ainda não lê a entrada e o comando se perdia.
+      let pendente = aba.programa ? null : aba.comandoAoAbrir;
+      let quieto: ReturnType<typeof setTimeout> | undefined;
+      const mandarPendente = () => {
+        if (pendente && aba.idPty !== null) void ponte.terminal.escrever(aba.idPty, pendente + '\r');
+        pendente = null;
+      };
       aba.idPty = await ponte.terminal.abrir(
         aba.raiz,
         aba.terminal.cols,
@@ -622,6 +630,10 @@ export class TerminalComponent {
         (texto) => {
           aba.terminal.write(texto);
           aba.mudou = true;
+          if (pendente) {
+            clearTimeout(quieto);
+            quieto = setTimeout(mandarPendente, 350);
+          }
         },
         () => {
           aba.idPty = null;
@@ -633,7 +645,8 @@ export class TerminalComponent {
         aba.programa ?? null,
         shell,
       );
-      if (aba.comandoAoAbrir && !aba.programa) void ponte.terminal.escrever(aba.idPty, aba.comandoAoAbrir + '\r');
+      // Shell que não escreve nada ao abrir: o comando vai mesmo assim depois de um tempo.
+      if (pendente) setTimeout(() => quieto === undefined && mandarPendente(), 4000);
     } catch (e) {
       this.mensagens.falha('não consegui abrir o terminal', e);
       aba.terminal.writeln(`Erro ao abrir o shell: ${e}`);
