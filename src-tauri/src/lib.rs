@@ -177,6 +177,7 @@ pub fn run() {
             java::java_jdks,
             java::java_jdk_do_projeto,
             java::jdtls_instalar,
+            java::java_lombok,
             java::lsp_iniciar,
             java::lsp_enviar,
             java::lsp_parar,

@@ -130,7 +130,7 @@ The Windows installer is not signed, so SmartScreen may warn you. Every release 
 - **Node.js**, for Angular and React projects.
 - **Docker**, for the containers screen; **Oracle Instant Client**, only for Oracle connections.
 
-The first time you open a Java project, Seedy downloads jdtls by itself.
+The first time you open a Java project, Seedy downloads jdtls by itself, along with Lombok, so Lombok projects show no false errors.
 
 ## Privacy
 

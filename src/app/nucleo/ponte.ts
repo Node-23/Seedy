@@ -728,17 +728,19 @@ export const ponte = {
     },
     /** Plugin java-debug para o jdtls (baixado e conferido na primeira vez). */
     debugPlugin: () => invoke<string>('java_debug_plugin'),
+    /** Lombok para o jdtls (agente da JVM; baixado e conferido na primeira vez). */
+    lombok: () => invoke<string>('java_lombok'),
     async instalar(aoProgresso: (p: ProgressoJdtls) => void): Promise<void> {
       const canal = new Channel<ProgressoJdtls>();
       canal.onmessage = aoProgresso;
       await invoke('jdtls_instalar', { progresso: canal });
     },
-    async iniciar(raiz: string, jdk: string | null, aoReceber: (mensagem: string) => void, aoEncerrar: () => void) {
+    async iniciar(raiz: string, jdk: string | null, lombok: string | null, aoReceber: (mensagem: string) => void, aoEncerrar: () => void) {
       const mensagens = new Channel<string>();
       mensagens.onmessage = aoReceber;
       const fim = new Channel<null>();
       fim.onmessage = aoEncerrar;
-      return invoke<{ id: number; pid: number; preferencias: string }>('lsp_iniciar', { raiz, mensagens, fim, jdk });
+      return invoke<{ id: number; pid: number; preferencias: string }>('lsp_iniciar', { raiz, mensagens, fim, jdk, lombok });
     },
     enviar: (id: number, mensagem: string) => invoke<void>('lsp_enviar', { id, mensagem }),
     parar: (id: number) => invoke<void>('lsp_parar', { id }),

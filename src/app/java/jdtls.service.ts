@@ -303,9 +303,17 @@ export class JdtlsService {
       let cliente!: ClienteLsp;
       this.runtimes = runtimesDe(await ponte.java.jdks());
       this.semBuild = await projetoSemBuild(raiz);
+      // Lombok como agente do jdtls (sem ele, getters/builders gerados viram erro no editor).
+      // Não usar Lombok não custa nada; sem rede, o jdtls sobe sem ele.
+      const lombok = await ponte.java.lombok().catch((e) => {
+        this.mensagens.falha('o Lombok não carregou no jdtls', e);
+        return null;
+      });
+      if (!atual()) return;
       const { id, pid, preferencias } = await ponte.java.iniciar(
         raiz,
         this.jdkEscolhido(),
+        lombok,
         (m) => cliente.receber(m),
         () => this.aoEncerrar(geracao),
       );

@@ -326,6 +326,60 @@ fn instalar(progresso: &Channel<Progresso>) -> Result<(), String> {
     Ok(())
 }
 
+// ---------- Lombok no jdtls ----------
+
+/// O Lombok entra no jdtls como agente da JVM (`-javaagent`); sem ele o editor acusa erro em
+/// todo getter, builder e construtor gerado. O 1.18.48 oficial quebra com o compilador do
+/// jdtls 1.63 (`lombok.config` ignorado, `@SneakyThrows`/`@NonNull` em construtor): este é o
+/// 1.18.48 com as correções já aceitas no Lombok (PRs 4059 e 4089), montado e publicado pelo
+/// projeto OpenIDEA (licença MIT do Lombok). Fixado por commit e SHA-256; trocar pelo do
+/// Maven Central quando sair um Lombok oficial com essas correções.
+const LOMBOK_ARQUIVO: &str = "lombok-1.18.48-openidea.4.jar";
+const LOMBOK_URL: &str =
+    "https://raw.githubusercontent.com/l0ng-ai/openidea/bfe47dced5291e924db1739ddc89291a41558474/java/lombok/lombok-1.18.48-openidea.4.jar";
+const LOMBOK_SHA256: &str = "7b5a943b2a78b03ea51467fcc11c991bce416bcfcd5b1e39ca42bdbbbcf4b1d6";
+
+fn arquivo_lombok() -> PathBuf {
+    crate::tema::pasta_config().join("lombok").join(LOMBOK_ARQUIVO)
+}
+
+/// Caminho do Lombok para o jdtls (baixa e confere na primeira vez).
+#[tauri::command]
+pub async fn java_lombok() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let destino = arquivo_lombok();
+        if destino.exists() {
+            return Ok(destino.to_string_lossy().into_owned());
+        }
+        let mut bytes = Vec::new();
+        ureq::get(LOMBOK_URL)
+            .call()
+            .map_err(|e| format!("não consegui baixar o Lombok: {e}"))?
+            .into_reader()
+            .read_to_end(&mut bytes)
+            .map_err(|e| format!("download do Lombok interrompido: {e}"))?;
+        let obtido = format!("{:x}", Sha256::digest(&bytes));
+        if obtido != LOMBOK_SHA256 {
+            return Err(format!("o Lombok baixado não confere (sha256 {obtido})"));
+        }
+        let pasta = destino.parent().ok_or("pasta do Lombok inválida")?;
+        fs::create_dir_all(pasta).map_err(|e| e.to_string())?;
+        let temporario = destino.with_extension("baixando");
+        fs::write(&temporario, &bytes).map_err(|e| e.to_string())?;
+        fs::rename(&temporario, &destino).map_err(|e| e.to_string())?;
+        Ok(destino.to_string_lossy().into_owned())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// O `-javaagent` do jdtls, só se o arquivo pedido for o Lombok que o Seedy baixou.
+fn agente_lombok(pedido: Option<&str>) -> Option<String> {
+    let esperado = arquivo_lombok();
+    let pedido = Path::new(pedido?);
+    (pedido == esperado && esperado.is_file()).then(|| format!("-javaagent:{}", esperado.display()))
+}
+
 // ---------- jdtls: processo e LSP ----------
 
 struct Servidor {
@@ -371,6 +425,7 @@ pub fn lsp_iniciar(
     mensagens: Channel<String>,
     fim: Channel<()>,
     jdk: Option<String>,
+    lombok: Option<String>,
 ) -> Result<Iniciado, String> {
     encerrar_orfaos(&estado, &raiz, "java");
     let jdk = achar_jdk(jdk.as_deref()).ok_or(format!("nenhum JDK {JAVA_MINIMO}+ encontrado (defina SEEDY_JAVA_HOME)"))?;
@@ -412,8 +467,9 @@ pub fn lsp_iniciar(
             "java.base/java.util=ALL-UNNAMED",
             "--add-opens",
             "java.base/java.lang=ALL-UNNAMED",
-            "-jar",
         ])
+        .args(agente_lombok(lombok.as_deref()))
+        .arg("-jar")
         .arg(&jar)
         .arg("-configuration")
         .arg(&configuracao)
@@ -598,5 +654,17 @@ mod testes {
         assert_eq!(pasta_dados("/a/projeto/"), pasta_dados("/a/projeto"));
         #[cfg(windows)]
         assert_eq!(pasta_dados("C:/a/projeto"), pasta_dados(r"C:\a\projeto"));
+    }
+
+    #[test]
+    fn lombok_so_entra_se_for_o_baixado_pelo_seedy() {
+        assert_eq!(agente_lombok(None), None);
+        // A interface não escolhe qual jar vira agente da JVM.
+        let outro = std::env::temp_dir().join("outro.jar");
+        assert_eq!(agente_lombok(Some(&outro.to_string_lossy())), None);
+        let nosso = arquivo_lombok();
+        if nosso.is_file() {
+            assert_eq!(agente_lombok(Some(&nosso.to_string_lossy())), Some(format!("-javaagent:{}", nosso.display())));
+        }
     }
 }

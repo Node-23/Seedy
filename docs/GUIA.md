@@ -524,7 +524,7 @@ src-tauri/                   núcleo (Rust)
   src/depurador.rs           plugin java-debug (baixado e conferido) e transporte DAP
   src/banco/                 perfis e cofre de senhas, drivers (postgres, mysql, oracle), túnel SSH, SQL
   src/busca.rs               índice de arquivos/símbolos Java e busca de texto
-  src/java.rs                acha os JDKs, baixa e verifica o jdtls, processo e canal LSP
+  src/java.rs                acha os JDKs, baixa e verifica o jdtls e o Lombok (agente do jdtls), processo e canal LSP
   src/observador.rs          observa a pasta do projeto (mudanças feitas fora do editor)
 ```
 

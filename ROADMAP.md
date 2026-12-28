@@ -29,6 +29,9 @@ bordas grossas com sombra dura, Alabaster, tudo no teclado).
 
 - ✅ Gerar (alt+insert) getters/setters, construtor, toString, equals/hashCode e sobrescrever
   métodos, escolhendo os campos numa janela de escolha
+- ✅ Lombok no editor: o jdtls sobe com o Lombok como agente (`-javaagent`), baixado e conferido
+  por SHA-256 na primeira vez (1.18.48 com as correções para o jdtls 1.63, publicado pelo OpenIDEA);
+  getters, builders e `lombok.config` sem erro falso
 - ✅ Escolher o JDK que roda o jdtls (␣ v) e usar todos os JDKs instalados como *runtimes*
   (cada projeto compila contra a versão dele: 8, 17, 21...)
 
