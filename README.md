@@ -30,39 +30,126 @@ Built with **Tauri 2 (Rust)**, **Angular** and **Monaco**.
 
 ## See it in action
 
-One short video per feature, each under half a minute, narrated in Portuguese. Click a picture to watch.
+One short video per feature, each under half a minute, narrated in Portuguese. Open an item to watch.
 
-<table>
-  <tr>
-    <td align="center" width="33%"><a href="docs/videos/mp4/01-editor.mp4"><img src="docs/videos/capas/01-editor.jpg" alt="Editor and Vim"></a><br><sub><b>01</b> · Editor and Vim</sub></td>
-    <td align="center" width="33%"><a href="docs/videos/mp4/02-buscas.mp4"><img src="docs/videos/capas/02-buscas.jpg" alt="The three searches"></a><br><sub><b>02</b> · The three searches</sub></td>
-    <td align="center" width="33%"><a href="docs/videos/mp4/03-git.mp4"><img src="docs/videos/capas/03-git.jpg" alt="Git"></a><br><sub><b>03</b> · Git</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="33%"><a href="docs/videos/mp4/04-filme.mp4"><img src="docs/videos/capas/04-filme.jpg" alt="History as a film"></a><br><sub><b>04</b> · History as a film</sub></td>
-    <td align="center" width="33%"><a href="docs/videos/mp4/05-banco.mp4"><img src="docs/videos/capas/05-banco.jpg" alt="Database"></a><br><sub><b>05</b> · Database</sub></td>
-    <td align="center" width="33%"><a href="docs/videos/mp4/06-servidores.mp4"><img src="docs/videos/capas/06-servidores.jpg" alt="Application servers"></a><br><sub><b>06</b> · Application servers</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="33%"><a href="docs/videos/mp4/07-debugger.mp4"><img src="docs/videos/capas/07-debugger.jpg" alt="Debugger"></a><br><sub><b>07</b> · Debugger</sub></td>
-    <td align="center" width="33%"><a href="docs/videos/mp4/08-testes.mp4"><img src="docs/videos/capas/08-testes.jpg" alt="Tests and coverage"></a><br><sub><b>08</b> · Tests and coverage</sub></td>
-    <td align="center" width="33%"><a href="docs/videos/mp4/09-jvm.mp4"><img src="docs/videos/capas/09-jvm.jpg" alt="JVM view"></a><br><sub><b>09</b> · JVM view</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="33%"><a href="docs/videos/mp4/10-entender.mp4"><img src="docs/videos/capas/10-entender.jpg" alt="Understand the system"></a><br><sub><b>10</b> · Understand the system</sub></td>
-    <td align="center" width="33%"><a href="docs/videos/mp4/11-duplicado.mp4"><img src="docs/videos/capas/11-duplicado.jpg" alt="Duplicated code"></a><br><sub><b>11</b> · Duplicated code</sub></td>
-    <td align="center" width="33%"><a href="docs/videos/mp4/12-containers.mp4"><img src="docs/videos/capas/12-containers.jpg" alt="Containers"></a><br><sub><b>12</b> · Containers</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="33%"><a href="docs/videos/mp4/13-http.mp4"><img src="docs/videos/capas/13-http.jpg" alt="HTTP requests"></a><br><sub><b>13</b> · HTTP requests</sub></td>
-    <td align="center" width="33%"><a href="docs/videos/mp4/14-ia.mp4"><img src="docs/videos/capas/14-ia.jpg" alt="AI in the IDE"></a><br><sub><b>14</b> · AI in the IDE</sub></td>
-    <td align="center" width="33%"><a href="docs/videos/mp4/15-completar.mp4"><img src="docs/videos/capas/15-completar.jpg" alt="Code completion"></a><br><sub><b>15</b> · Code completion</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="33%"><a href="docs/videos/mp4/16-terminal.mp4"><img src="docs/videos/capas/16-terminal.jpg" alt="Terminal sessions"></a><br><sub><b>16</b> · Terminal sessions</sub></td>
-    <td align="center" width="33%"><a href="docs/videos/mp4/17-teclado.mp4"><img src="docs/videos/capas/17-teclado.jpg" alt="Keyboard first"></a><br><sub><b>17</b> · Keyboard first</sub></td>
-  </tr>
-</table>
+<details>
+<summary><b>01</b> · Editor and Vim</summary>
+
+https://github.com/user-attachments/assets/8ac45484-4ad7-4060-a20d-20e3cfb7ebc0
+
+</details>
+
+<details>
+<summary><b>02</b> · The three searches</summary>
+
+https://github.com/user-attachments/assets/77224974-f930-4676-b384-dd27410b7476
+
+</details>
+
+<details>
+<summary><b>03</b> · Git</summary>
+
+https://github.com/user-attachments/assets/67347a9c-bd1e-48b5-9bd1-362d9d884ade
+
+</details>
+
+<details>
+<summary><b>04</b> · History as a film</summary>
+
+https://github.com/user-attachments/assets/df59d219-94dc-4e7e-8549-fe654d8b5103
+
+</details>
+
+<details>
+<summary><b>05</b> · Database</summary>
+
+https://github.com/user-attachments/assets/9ea8cd58-2b45-41f3-a78a-456930847b80
+
+</details>
+
+<details>
+<summary><b>06</b> · Application servers</summary>
+
+https://github.com/user-attachments/assets/01bebac6-9fa6-4ffc-81d3-5c64e5c63b7c
+
+</details>
+
+<details>
+<summary><b>07</b> · Debugger</summary>
+
+https://github.com/user-attachments/assets/6cfed816-7696-465c-bf53-926b9221eca3
+
+</details>
+
+<details>
+<summary><b>08</b> · Tests and coverage</summary>
+
+https://github.com/user-attachments/assets/45e5a76e-798f-4b7b-bb10-4eba116dabfb
+
+</details>
+
+<details>
+<summary><b>09</b> · JVM view</summary>
+
+https://github.com/user-attachments/assets/5a8d0c0f-7525-4cb6-8986-35ad818fd882
+
+</details>
+
+<details>
+<summary><b>10</b> · Understand the system</summary>
+
+https://github.com/user-attachments/assets/4626a267-2281-48b1-bcf4-7f361dcc4a85
+
+</details>
+
+<details>
+<summary><b>11</b> · Duplicated code</summary>
+
+https://github.com/user-attachments/assets/39f103c9-39bb-46cc-b7fa-380976bb5b4a
+
+</details>
+
+<details>
+<summary><b>12</b> · Containers</summary>
+
+https://github.com/user-attachments/assets/70a83e1e-ca76-42ec-81be-6fc2e759c752
+
+</details>
+
+<details>
+<summary><b>13</b> · HTTP requests</summary>
+
+https://github.com/user-attachments/assets/c9c5dbb4-6ba1-4a03-bb55-630952d5c9da
+
+</details>
+
+<details>
+<summary><b>14</b> · AI in the IDE</summary>
+
+https://github.com/user-attachments/assets/c782a946-3d56-47fb-aa95-48d4a871940f
+
+</details>
+
+<details>
+<summary><b>15</b> · Code completion</summary>
+
+https://github.com/user-attachments/assets/6628644d-99e6-452c-ba5c-bd22b1048d31
+
+</details>
+
+<details>
+<summary><b>16</b> · Terminal sessions</summary>
+
+https://github.com/user-attachments/assets/65af19b0-cd7d-475f-bc2f-120df40da727
+
+</details>
+
+<details>
+<summary><b>17</b> · Keyboard first</summary>
+
+https://github.com/user-attachments/assets/1a9d507c-9a0a-4f85-bf89-4e2caa557e7b
+
+</details>
 
 ## What it does
 
