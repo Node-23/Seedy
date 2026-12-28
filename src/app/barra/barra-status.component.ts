@@ -191,6 +191,7 @@ const NOMES_MODO: Record<string, string> = {
           } @else { {{ textoDoCompletar() }} }
         </button>
       }
+      <sd-limites-uso />
       @if (docker.visivel() && docker.versao()) {
         <span class="segmento com-divisa-esq servidor-status" data-fase="rodando">● docker {{ docker.rodando().length }}</span>
       }
@@ -222,7 +223,7 @@ const NOMES_MODO: Record<string, string> = {
       }
       @if (layout.tela() !== 'editor') { <sd-carregando /> }
       <sd-atualizacao />
-      <sd-limites-uso />
+      @if (!naBarraDoEditor()) { <sd-limites-uso /> }
     </footer>
   `,
 })
@@ -313,6 +314,10 @@ export class BarraStatusComponent {
   }
   protected readonly vimAjuda = inject(VimAjudaService);
   protected readonly naTelaGit = computed(() => this.layout.tela() === 'git');
+  /** A barra do editor (o último ramo do template): lá o uso do Claude fica entre o jdtls e o fim. */
+  protected readonly naBarraDoEditor = computed(
+    () => !['merge', 'entender', 'endpoints', 'containers', 'jvm', 'agentes', 'duplicado', 'filme', 'debug'].includes(this.layout.tela()) && !this.naTelaGit() && !this.buscando(),
+  );
   protected readonly jvm = inject(JvmService);
   protected readonly agentes = inject(AgentesService);
   protected readonly duplicado = inject(DuplicadoService);

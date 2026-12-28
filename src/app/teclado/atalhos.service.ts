@@ -44,6 +44,7 @@ import { JvmService } from '../jvm/jvm.service';
 import { AgentesService } from '../agentes/agentes.service';
 import { DuplicadoService } from '../duplicado/duplicado.service';
 import { FilmeService } from '../filme/filme.service';
+import { LimitesService } from '../ia/limites.service';
 import { EndpointsService } from '../endpoints/endpoints.service';
 import { AtualizacaoService } from '../atualizacao/atualizacao.service';
 import { VimAjudaService } from '../vim/vim-ajuda.component';
@@ -186,6 +187,7 @@ export class AtalhosService {
   private readonly agentes = inject(AgentesService);
   private readonly duplicado = inject(DuplicadoService);
   private readonly filme = inject(FilmeService);
+  private readonly limites = inject(LimitesService);
   private readonly endpoints = inject(EndpointsService);
   private readonly atualizacao = inject(AtualizacaoService);
   private readonly vimAjuda = inject(VimAjudaService);
@@ -282,6 +284,7 @@ export class AtalhosService {
     { id: 'jvm', tecla: '#', rotulo: 'JVM rodando: threads, deadlock, memória e perfil', disponivel: true, executar: () => void this.jvm.alternar() },
     { id: 'agentes', tecla: '&', rotulo: 'agentes de IA em paralelo (cada um num worktree)', disponivel: true, executar: () => this.agentes.alternar() },
     { id: 'duplicado', tecla: '=', rotulo: 'código duplicado no projeto', disponivel: true, executar: () => void this.duplicado.alternar() },
+    { id: 'uso-claude', tecla: '$', rotulo: 'uso do Claude: janela de 5 horas e semana', disponivel: true, executar: () => this.limites.alternar() },
     { id: 'filme', tecla: '~', rotulo: 'histórico em filme (os commits passando, branch a branch)', disponivel: true, executar: () => void this.filme.alternar() },
     { id: 'problemas', tecla: 'X', rotulo: 'problemas do projeto (erros e avisos)', disponivel: true, executar: () => this.layout.alternar('problemas') },
     { id: 'proximo-problema', tecla: 'K', rotulo: 'ir para o próximo erro', disponivel: true, executar: () => void this.problemas.proximo(1) },

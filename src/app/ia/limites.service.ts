@@ -40,7 +40,10 @@ export class LimitesService {
   /** Tipos de janela que já chegaram (para dizer o que falta quando uma das duas não veio). */
   readonly recebidos = signal<Record<string, number>>({});
 
-  readonly visivel = computed(() => this.config.atual().ia.modo === 'assinatura' && (!!this.cincoH() || !!this.semanal() || Object.keys(this.recebidos()).length > 0));
+  /** No modo assinatura o indicador fica sempre na barra (antes do primeiro dado ou com erro, ele diz). */
+  readonly visivel = computed(() => this.config.atual().ia.modo === 'assinatura');
+  /** Lendo o uso da conta agora (o painel mostra "lendo…"). */
+  readonly lendoAgora = signal(false);
   readonly faltaDe5h = computed(() => !this.cincoH());
   readonly faltaSemana = computed(() => !this.semanal());
   readonly tiposRecebidos = computed(() => Object.keys(this.recebidos()).join(', '));
@@ -73,6 +76,11 @@ export class LimitesService {
     if (isDevMode()) Object.assign(window, { seedyLimites: this });
   }
 
+  /** Abre e fecha o painel (␣ $). */
+  alternar(): void {
+    if (this.visivel()) this.aberto.update((a) => !a);
+  }
+
   /** Por que o uso da conta não pôde ser lido (o painel mostra). */
   readonly erroDeUso = signal<string | null>(null);
   private lendo = false;
@@ -82,6 +90,7 @@ export class LimitesService {
   async atualizar(forcar = false): Promise<void> {
     if (this.lendo || (!forcar && Date.now() - this.ultimaLeitura < 20_000)) return;
     this.lendo = true;
+    this.lendoAgora.set(true);
     try {
       const lista = await ponte.ia.uso();
       this.ultimaLeitura = Date.now();
@@ -92,6 +101,7 @@ export class LimitesService {
       this.erroDeUso.set(String(e));
     } finally {
       this.lendo = false;
+      this.lendoAgora.set(false);
     }
   }
 

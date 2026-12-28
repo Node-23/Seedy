@@ -168,8 +168,10 @@ Para conhecer o projeto e instalar, comece pelo [README](../README.md).
   4xx). `u` filtra as sem teste, `x` as falhando; o clique direito (ou `t`) abre ir para o teste,
   rodar, criar teste manualmente ou com a IA e sugerir cenários que faltam. "Testada" quer dizer que
   um teste passa pelo código da regra, lido do código; não é cobertura de linhas.
-- **Uso da assinatura do Claude**: no modo assinatura, a barra de status mostra a janela de
-  5 horas e a semana, lidas do Claude Code depois de cada resposta (clique para os detalhes).
+- **Uso da assinatura do Claude** (`␣ $` ou o clique no indicador): no modo assinatura, a barra de
+  status mostra a janela de 5 horas e a semana entre o jdtls e o fim da barra, lidas da conta pelo
+  login do Claude Code a cada 5 minutos. O painel mostra quando cada uma renova; `r` lê de novo.
+  Antes da primeira leitura aparece "✦ uso —", e se a leitura falhar, "✦ uso ⚠" com o motivo no painel.
 - **Entender o sistema** (`Alt+7`): a arquitetura do projeto em blocos
   (domínios × camadas, da tela do Angular até a tabela), as regras de negócio achadas no código
   (guardadas em `.seedy/regras.md`, reescritas pela IA) e o caminho de um método — `ctrl+.` →

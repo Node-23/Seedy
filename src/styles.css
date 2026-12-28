@@ -2002,15 +2002,21 @@ body.arrastando-painel, body.arrastando-painel * { cursor: grabbing !important; 
 .mini-barra.grande { display: block; width: auto; height: 8px; margin: 4px 0; }
 .limites-uso b[data-nivel="aviso"], .painel-limites b[data-nivel="aviso"] { color: var(--aviso); }
 .limites-uso b[data-nivel="erro"], .painel-limites b[data-nivel="erro"] { color: var(--erro); }
+.limites-uso.aberto { color: var(--destaque); }
 .painel-limites {
-  position: fixed; right: 14px; bottom: 64px; width: 360px; z-index: 55; padding: 14px; font-size: 12px; line-height: 19px;
-  border: var(--espessura-borda) solid var(--borda); border-radius: 12px; background: var(--painel-elevado);
+  position: fixed; right: 14px; bottom: 50px; width: 380px; z-index: 55; font-size: 12px; line-height: 19px; outline: none;
+  border: var(--espessura-borda) solid var(--borda); border-radius: 12px; background: var(--painel);
   box-shadow: var(--deslocamento-sombra) var(--deslocamento-sombra) 0 var(--sombra);
 }
-.painel-limites .rotulo { margin-bottom: 8px; }
-.limite-linha { display: flex; justify-content: space-between; margin-top: 10px; }
+.limites-cab { display: flex; align-items: center; gap: 8px; padding: 12px 16px 10px; border-bottom: var(--espessura-borda) solid var(--borda); }
+.limites-cab .espaco, .limites-pe .espaco { flex: 1; }
+.limites-sec { padding: 12px 16px; border-bottom: var(--espessura-borda) solid var(--borda); }
+.limite-linha { display: flex; justify-content: space-between; font-weight: 700; }
+.limite-linha b:not(.suave) { font-weight: 700; color: var(--destaque); }
 .limite-sub { font-size: 11px; }
-.limite-nota { margin-top: 12px; padding-top: 10px; border-top: var(--espessura-borda) solid var(--borda); font-size: 11px; line-height: 17px; }
+.painel-limites .mini-barra.grande { height: 10px; border-radius: 5px; border-width: var(--espessura-borda); margin: 6px 0 5px; }
+.limites-pe { display: flex; align-items: center; gap: 14px; padding: 9px 16px; font-size: 11px; white-space: nowrap; }
+.limites-seta { position: absolute; bottom: -8px; width: 12px; height: 12px; background: var(--painel); border-right: var(--espessura-borda) solid var(--borda); border-bottom: var(--espessura-borda) solid var(--borda); transform: rotate(45deg); }
 
 /* Mapa de containers: nome inteiro (quebra em duas linhas) e imagem cortada com dica. */
 .docker-no-nome { white-space: normal; overflow-wrap: anywhere; line-height: 15px; max-height: 32px; overflow: hidden; }
@@ -2109,7 +2115,7 @@ sd-raiz > .seedy > sd-toasts, sd-raiz > .seedy > sd-erro, sd-raiz > .seedy > sd-
 .md-lista .md-lista { margin: 2px 0 2px; }
 .md-citacao { margin: 0 0 8px; padding: 2px 10px; border-left: 3px solid var(--selecao); color: var(--texto-suave); white-space: pre-wrap; }
 
-.limite-erro { margin-top: 10px; font-size: 11px; line-height: 16px; }
+.limite-erro { padding: 10px 16px; font-size: 11px; line-height: 16px; border-bottom: var(--espessura-borda) solid var(--borda); }
 
 /* Responsividade: da janela mínima (900 x 560) às telas grandes. Os painéis laterais encolhem em vez de
    esmagar o editor, a barra de ícones rola quando falta altura e as telas cheias estreitam as colunas. */
