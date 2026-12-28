@@ -64,8 +64,9 @@ fn comando_na_aba(partes: &[String]) -> CommandBuilder {
 }
 
 /// Abre um terminal novo e devolve o id dele.
+/// Assíncrono: no Tauri, comando síncrono roda na thread da janela, e o shell nascendo travava a interface.
 #[tauri::command]
-pub fn terminal_abrir(
+pub async fn terminal_abrir(
     estado: State<'_, Terminais>,
     pasta: Option<String>,
     colunas: u16,
@@ -157,7 +158,7 @@ pub fn terminal_redimensionar(
 }
 
 #[tauri::command]
-pub fn terminal_fechar(estado: State<'_, Terminais>, id: u32) -> Result<(), String> {
+pub async fn terminal_fechar(estado: State<'_, Terminais>, id: u32) -> Result<(), String> {
     if let Some(mut sessao) = estado.sessoes.lock().map_err(|e| e.to_string())?.remove(&id) {
         let _ = sessao.processo.kill();
     }

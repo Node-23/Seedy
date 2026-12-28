@@ -1,3 +1,4 @@
+import { TerminalService } from '../terminal/terminal.service';
 import { RecentesDeArquivosService } from '../arquivos/recentes-arquivos.service';
 import { ComandosService } from '../ia/comandos.service';
 import { NoCodigoService } from '../ia/no-codigo.service';
@@ -187,6 +188,7 @@ export class AtalhosService {
   private readonly agentes = inject(AgentesService);
   private readonly duplicado = inject(DuplicadoService);
   private readonly filme = inject(FilmeService);
+  private readonly terminais = inject(TerminalService);
   private readonly limites = inject(LimitesService);
   private readonly endpoints = inject(EndpointsService);
   private readonly atualizacao = inject(AtualizacaoService);
@@ -285,6 +287,7 @@ export class AtalhosService {
     { id: 'agentes', tecla: '&', rotulo: 'agentes de IA em paralelo (cada um num worktree)', disponivel: true, executar: () => this.agentes.alternar() },
     { id: 'duplicado', tecla: '=', rotulo: 'código duplicado no projeto', disponivel: true, executar: () => void this.duplicado.alternar() },
     { id: 'uso-claude', tecla: '$', rotulo: 'uso do Claude: janela de 5 horas e semana', disponivel: true, executar: () => this.limites.alternar() },
+    { id: 'sessoes', tecla: '!', rotulo: 'sessões do terminal (com nome, em grupos)', disponivel: true, executar: () => this.terminais.irParaSessoes() },
     { id: 'filme', tecla: '~', rotulo: 'histórico em filme (os commits passando, branch a branch)', disponivel: true, executar: () => void this.filme.alternar() },
     { id: 'problemas', tecla: 'X', rotulo: 'problemas do projeto (erros e avisos)', disponivel: true, executar: () => this.layout.alternar('problemas') },
     { id: 'proximo-problema', tecla: 'K', rotulo: 'ir para o próximo erro', disponivel: true, executar: () => void this.problemas.proximo(1) },

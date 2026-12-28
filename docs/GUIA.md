@@ -503,7 +503,7 @@ src/                         interface (Angular)
   app/tema/                  tema padrão + serviço de tema
   app/editor/                Monaco, modo vim, buffers, tema do editor
   app/arquivos/              árvore de arquivos
-  app/terminal/              terminal (xterm.js)
+  app/terminal/              terminal (xterm.js) e sessões com nome e grupo (.seedy/terminais.json)
   app/barra/                 barra de cima, statusline, menu do líder
   app/busca/                 buscas: arquivo (Ctrl+P), projeto (Ctrl+Shift+F), prévia
   app/layout/                registro de painéis e disposição

@@ -2877,3 +2877,33 @@ sd-requisicoes-salvas, sd-modos-requisicao { display: contents; }
 .jvm-heap-linha { flex-wrap: wrap; row-gap: 4px; }
 .jvm-classes .painel-faixa > .jvm-abas { flex-shrink: 0; }
 .jvm-classes .painel-faixa > .jvm-titulo span { overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- sessões do terminal (mockup 65) ---------- */
+.terminal-trilha { display: flex; align-items: center; gap: 6px; margin-left: 10px; min-width: 0; white-space: nowrap; overflow: hidden; font-size: 12px; }
+.terminal-trilha .suave { color: var(--texto-suave); }
+.terminal-grupo-chip { font-size: 10.5px; padding: 0 7px; border-radius: var(--raio-pequeno); border: 1.5px solid var(--modificado); color: var(--modificado); }
+.terminal .espaco { flex: 1; }
+.terminal-meio { flex: 1; min-height: 0; display: flex; }
+.terminal-meio .terminal-corpo { min-width: 0; }
+.terminal-sessoes { width: clamp(170px, 32%, 280px); flex-shrink: 0; display: flex; flex-direction: column; border-left: var(--espessura-borda) solid var(--borda); background: var(--painel-elevado); outline: none; font-size: 11.5px; }
+.terminal-sessoes-cab { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-bottom: var(--espessura-borda) solid var(--borda); flex-shrink: 0; }
+.terminal-sessoes-cab .espaco { flex: 1; }
+.sessoes-nova { border: 0; background: transparent; color: var(--texto-suave); cursor: pointer; font: inherit; }
+.sessoes-nova:hover { color: var(--texto); }
+.terminal-sessoes-lista { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 6px; }
+.sessoes-grupo { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px; margin-top: 4px; font-weight: 700; cursor: pointer; }
+.sessoes-total { margin-left: auto; color: var(--texto-suave); font-weight: 400; font-size: 11px; }
+.sessoes-solto { height: 24px; display: flex; align-items: center; padding: 0 12px; margin-top: 6px; font-size: 10.5px; letter-spacing: 0.1em; color: var(--texto-suave); }
+.sessoes-item { display: flex; align-items: center; gap: 8px; height: 25px; padding: 0 12px; white-space: nowrap; cursor: pointer; }
+.sessoes-item.dentro { padding-left: 30px; }
+.sessoes-item.ativa { background: var(--selecao); box-shadow: inset 3px 0 0 var(--destaque); }
+.sessoes-item.ativa .sessoes-nome { font-weight: 700; }
+.sessoes-item.sel, .sessoes-grupo.sel { outline: 1px solid var(--destaque); outline-offset: -1px; }
+.sessoes-nome { overflow: hidden; text-overflow: ellipsis; }
+.sessoes-estado { color: var(--destaque); }
+.sessoes-estado[data-estado='parada'], .sessoes-estado[data-estado='encerrada'] { color: var(--texto-suave); }
+.sessoes-item:has(.sessoes-estado[data-estado='parada']) .sessoes-nome { color: var(--texto-suave); }
+.sessoes-cmd { margin-left: auto; color: var(--texto-suave); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
+.terminal-sessoes-pe { display: flex; flex-direction: column; flex-shrink: 0; gap: 1px; border-top: var(--espessura-borda) solid var(--borda); padding: 8px 12px; font-size: 10.5px; color: var(--texto-suave); white-space: nowrap; }
+.terminal-sessoes-pe b { color: var(--destaque); font-weight: 400; }
+.terminal-sessoes-pe span { overflow: hidden; text-overflow: ellipsis; }

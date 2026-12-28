@@ -66,6 +66,7 @@ Referência visual de todas as telas. **Toda tela nova deve seguir estes mockups
 | Código duplicado lado a lado (Alt+Shift+X) (`fontes/Duplicado.dc.html`) | [62-duplicado.png](62-duplicado.png) | ✅ |
 | Histórico em filme: replay animado dos commits (␣ ~) (`fontes/Historico.dc.html`) | [63-historico.png](63-historico.png) | ✅ |
 | Uso do Claude na barra, entre o jdtls e o fim, com o painel (␣ $) (`fontes/UsoClaude.dc.html`) | [64-uso-claude.png](64-uso-claude.png) | ✅ |
+| Sessões do terminal com nome e grupos, guardadas no projeto (␣ !) (`fontes/Sessoes.dc.html`) | [65-sessoes.png](65-sessoes.png) | ✅ |
 | Variáveis do `.env` nas opções de execução e a pergunta de qual arquivo usar (`fontes/Env.dc.html`) | [26-env.png](26-env.png) | ✅ |
 | Mandar itens para o chat da IA (chips removíveis, ⌃⇧A e menu do botão direito) (`fontes/IaAnexos.dc.html`) | [25-ia-anexos.png](25-ia-anexos.png) | ✅ |
 

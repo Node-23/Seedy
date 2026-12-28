@@ -51,7 +51,7 @@ export class SpringService {
     ]);
     const texto = `${props}\n${yml}\n${yaml}`;
     // Quem manda na porta: SERVER_PORT do .env, o application-<perfil> dos perfis em uso, o application.
-    const doPorta = (t: string) => /^\s*server\.port\s*[=:]\s*(\d+)/m.exec(t)?.[1] ?? /^server:\s*\r?\n(?:[ \t]+.*\r?\n)*?[ \t]+port:\s*(\d+)/m.exec(t)?.[1];
+    const doPorta = (t: string) => /^\s*server\.port\s*[=:]\s*(\d+)/m.exec(t)?.[1] ?? portaDoYaml(t);
     const arquivoEnv = this.env.emUso()?.nome;
     const doEnv = arquivoEnv ? await ponte.env.ler(raiz, arquivoEnv).catch(() => []) : [];
     const opcoes = await ler('.seedy/execucao.json');
@@ -87,4 +87,26 @@ export class SpringService {
     this.perfis.set([]);
     this.perfilDoArquivo.set(null);
   }
+}
+
+/**
+ * `port:` dentro do bloco `server:` de um YAML. Linha a linha: a regex de antes (`(?:[ \t]+.*\n)*?`) tinha
+ * backtracking exponencial e travava a janela por dezenas de segundos em application.yml grandes.
+ */
+export function portaDoYaml(texto: string): string | undefined {
+  let dentro = false;
+  for (const linha of texto.split(/\r?\n/)) {
+    if (/^server:\s*(#.*)?$/.test(linha)) {
+      dentro = true;
+      continue;
+    }
+    if (!dentro || !linha.trim() || /^\s*#/.test(linha)) continue;
+    if (!/^[ \t]/.test(linha)) {
+      dentro = false;
+      continue;
+    }
+    const porta = /^[ \t]+port:\s*(\d+)/.exec(linha)?.[1];
+    if (porta) return porta;
+  }
+  return undefined;
 }

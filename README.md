@@ -90,7 +90,8 @@ a timeline and the files of each commit (by commit or grouped by day).
 - **AI (optional)**: Claude inside the IDE, or Claude Code connected to it. Code changes arrive as a
   diff for you to accept or reject. Several AI agents can work at once, each in its own git worktree
   and branch; you review each diff and merge or discard it (API key mode).
-- **Integrated terminal**, per-project TODO and bookmarks, `.env` variables, new project
+- **Integrated terminal** with named sessions in groups (`␣ !`), saved in `.seedy/terminais.json` and
+  restored with their previous output and a command to run on open (e.g. `claude --continue`); per-project TODO and bookmarks, `.env` variables, new project
   (Spring Boot, Java, Angular, React) and automatic updates.
 
 ### Keyboard first
